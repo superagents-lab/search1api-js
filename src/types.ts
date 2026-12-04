@@ -290,6 +290,31 @@ export interface ScreenshotViewport {
   deviceScaleFactor?: number;
 }
 
+export type TweetBackground =
+  | 'none'
+  | 'light'
+  | 'dark'
+  | 'sunset'
+  | 'ocean'
+  | 'forest'
+  | 'candy';
+
+/** Options for X (Twitter) post URLs, which are drawn as a post card. */
+export interface TweetCardOptions {
+  /** `false` captures x.com in the browser instead of drawing a card. */
+  enabled?: boolean;
+  /** Card theme; defaults to `colorScheme`. */
+  theme?: 'light' | 'dark';
+  /** Card width in CSS pixels, 300-1000 (default 550). */
+  width?: number;
+  /** Pixel density, 1-3 (default 2). */
+  scale?: number;
+  /** Background around the card (default `none`). */
+  background?: TweetBackground;
+  /** Show reply, repost, like and view counts (default true). */
+  showMetrics?: boolean;
+}
+
 export interface ScreenshotOptions {
   format?: ScreenshotFormat;
   fullPage?: boolean;
@@ -303,6 +328,8 @@ export interface ScreenshotOptions {
   omitBackground?: boolean;
   colorScheme?: 'light' | 'dark';
   animations?: 'disabled' | 'allow';
+  /** Card options used when `url` is an X post (x.com or twitter.com /status/ link). */
+  tweet?: TweetCardOptions;
 }
 
 export interface ScreenshotResponse {
@@ -483,4 +510,63 @@ export interface ApiErrorBody {
   status?: number;
   detail?: string;
   [key: string]: unknown;
+}
+
+export interface DatasetQueryOptions {
+  /** Maximum facts to return, 1-10 (default 5). */
+  maxResults?: number;
+}
+
+export interface DatasetSource {
+  /** Source family, for example guide, reddit or x. */
+  source: string;
+  site: string | null;
+  url: string;
+}
+
+export interface DatasetFact {
+  id: string;
+  /** The verified fact, as one short statement. */
+  fact: string;
+  /** The question this fact answers. */
+  question: string;
+  /** Probability, 0-1, that this fact answers the query. */
+  relevance: number;
+  /** How well the sources support the fact, 0-1. */
+  confidence: number;
+  /** Number of independent sources that state this fact. */
+  corroborated_by: number;
+  contested: boolean;
+  conflicting_claims: string[];
+  sources: DatasetSource[];
+  attributes: Record<string, unknown>;
+  updated_at: string;
+}
+
+export interface DatasetQueryResponse {
+  dataset: string;
+  query: string;
+  /** English translation used for matching, for non-English queries. */
+  query_en?: string;
+  /** Whether the best fact answers the query; only answered queries are charged. */
+  found: boolean;
+  results: DatasetFact[];
+}
+
+export interface DatasetInfo {
+  dataset: string;
+  title: string;
+  description: string;
+  fact_count: number;
+  updated_at: string;
+  stats?: {
+    by_type: Record<string, number>;
+    by_source: Record<string, number>;
+    multi_source_facts: number;
+    contested_facts: number;
+  };
+}
+
+export interface DatasetListResponse {
+  datasets: DatasetInfo[];
 }

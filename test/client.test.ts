@@ -133,6 +133,56 @@ describe('Search1API TypeScript client', () => {
     });
   });
 
+  it('sends X post card options with a screenshot', async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array([1]), { headers: { 'Content-Type': 'image/png' } })
+    );
+    const client = new Search1API({ apiKey: 'test-key', fetch });
+
+    await client.screenshot('https://x.com/jack/status/20', {
+      colorScheme: 'dark',
+      tweet: { background: 'ocean', showMetrics: false, scale: 1 },
+    });
+
+    const [, init] = fetch.mock.calls[0] as [URL, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      url: 'https://x.com/jack/status/20',
+      color_scheme: 'dark',
+      tweet: { scale: 1, background: 'ocean', show_metrics: false },
+    });
+  });
+
+  it('queries and lists verified datasets', async () => {
+    const answer = {
+      dataset: 'gta6',
+      query: 'how to lose a wanted level',
+      found: true,
+      results: [],
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(answer))
+      .mockResolvedValueOnce(jsonResponse({ datasets: [] }));
+    const client = new Search1API({ apiKey: 'test-key', fetch });
+
+    expect(
+      await client.queryDataset('gta6', 'how to lose a wanted level', { maxResults: 3 })
+    ).toEqual(answer);
+    expect(await client.listDatasets()).toEqual({ datasets: [] });
+
+    const [postUrl, postInit] = fetch.mock.calls[0] as [URL, RequestInit];
+    expect(postUrl.toString()).toBe('https://api.search1api.com/dataset');
+    expect(postInit.method).toBe('POST');
+    expect(JSON.parse(String(postInit.body))).toEqual({
+      dataset: 'gta6',
+      query: 'how to lose a wanted level',
+      max_results: 3,
+    });
+    const [getUrl, getInit] = fetch.mock.calls[1] as [URL, RequestInit];
+    expect(getUrl.toString()).toBe('https://api.search1api.com/dataset');
+    expect(getInit.method ?? 'GET').toBe('GET');
+  });
+
   it('sends pagination and the new search engines', async () => {
     const fetch = vi.fn(async (_url: URL | RequestInfo, _init?: RequestInit) =>
       jsonResponse({ results: [] })
@@ -478,8 +528,10 @@ describe('Search1API TypeScript client', () => {
       extract: 'extract',
       feedback: 'feedback',
       health: 'health',
+      listDatasets: 'listDatasets',
       maps: 'maps',
       news: 'news',
+      queryDataset: 'queryDataset',
       search: 'search',
       screenshot: 'screenshot',
       sitemap: 'sitemap',

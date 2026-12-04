@@ -4,7 +4,7 @@
     "title": "Search1API",
     "description": "Web search, news, crawling, screenshot, and content extraction APIs for AI agents. Supports pay-per-request via MPP and x402 protocols.",
     "version": "1.0.0",
-    "x-guidance": "Search1API provides web search, Maps place discovery, news aggregation, URL crawling, webpage screenshots, sitemap extraction, trending topics, content extraction, and deep crawling. All paid endpoints accept POST with a JSON body. Use POST /search with a \"query\" field for web search. Use POST /maps with a \"query\" and optional location coordinates to discover Google Maps places (API key only). Use POST /news with a \"query\" field for news. Use POST /ask with a natural-language \"query\" to have Search1API choose the engines and time window and return only relevant results (API key only). Use POST /crawl with a \"url\" field to crawl a page. Use POST /screenshot with a \"url\" field to render a PNG, JPEG, or WebP image. Use POST /sitemap with a \"url\" field to extract sitemap URLs. Use POST /trending with a \"search_service\" field for trends. Use POST /extract with a \"url\" field for structured content extraction. Use POST /deepcrawl with a \"url\" field for deep multi-page crawling."
+    "x-guidance": "Search1API provides web search, Maps place discovery, news aggregation, URL crawling, webpage screenshots, sitemap extraction, trending topics, content extraction, and deep crawling. All paid endpoints accept POST with a JSON body. Use POST /search with a \"query\" field for web search. Use POST /maps with a \"query\" and optional location coordinates to discover Google Maps places (API key only). Use POST /dataset with a \"dataset\" and a \"query\" to answer from a verified fact dataset such as gta6 (API key only; GET /dataset lists datasets). Use POST /news with a \"query\" field for news. Use POST /ask with a natural-language \"query\" to have Search1API choose the engines and time window and return only relevant results (API key only). Use POST /crawl with a \"url\" field to crawl a page. Use POST /screenshot with a \"url\" field to render a PNG, JPEG, or WebP image. Use POST /sitemap with a \"url\" field to extract sitemap URLs. Use POST /trending with a \"search_service\" field for trends. Use POST /extract with a \"url\" field for structured content extraction. Use POST /deepcrawl with a \"url\" field for deep multi-page crawling."
   },
   "x-discovery": {
     "ownershipProofs": []
@@ -39,6 +39,28 @@
           "message": {
             "type": "string"
           },
+          "top_up_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Credits top-up URL, included when an authenticated account has insufficient credits (402). Payment protocol challenges do not include this field."
+          },
+          "first_payment_bonus": {
+            "type": "object",
+            "description": "Included on an insufficient-credits 402 for a new account whose first-payment bonus is still open: the extra credits its first payment adds, and when the offer ends.",
+            "properties": {
+              "credits": {
+                "type": "integer"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "credits",
+              "expires_at"
+            ]
+          },
           "errors": {
             "type": "array",
             "items": {
@@ -71,7 +93,7 @@
           },
           "failureCategory": {
             "type": "string",
-            "description": "`/crawl` and `/extract`: why the page could not be read, e.g. `NOT_FOUND`, `GONE`, `FORBIDDEN`, `AUTH_REQUIRED`, `BLOCKED`, `RATE_LIMITED`, `DNS_NOT_FOUND`, `TARGET_UNREACHABLE`, `TARGET_BAD_REQUEST`, `TIMEOUT`, `QUALITY_CHECK`."
+            "description": "`/crawl` and `/extract`: why the page could not be read, e.g. `NOT_FOUND`, `GONE`, `FORBIDDEN`, `AUTH_REQUIRED`, `BLOCKED`, `RATE_LIMITED`, `DNS_NOT_FOUND`, `TARGET_UNREACHABLE`, `TARGET_BAD_REQUEST`, `TIMEOUT`, `QUALITY_CHECK`, `BUSY` (our crawler is at capacity; retry shortly)."
           },
           "upstreamStatus": {
             "type": "integer",
@@ -109,7 +131,8 @@
               "",
               "baidu",
               "360",
-              "quark"
+              "quark",
+              "yuanbao"
             ]
           },
           "max_results": {
@@ -263,6 +286,11 @@
                   "format": "uri",
                   "description": "Public Google Maps link for this place."
                 },
+                "cid": {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d{0,19}$",
+                  "description": "Google Maps customer id (CID) of the place, as a decimal string."
+                },
                 "address": {
                   "type": "string"
                 },
@@ -370,6 +398,204 @@
         "required": [
           "searchParameters",
           "results"
+        ],
+        "additionalProperties": false
+      },
+      "DatasetQueryResponse": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "query_en": {
+            "type": "string",
+            "description": "The English translation used for matching, for non-English queries."
+          },
+          "found": {
+            "type": "boolean",
+            "description": "Whether the best fact answers the query. When false, results are only the closest facts and the request is not charged."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Stable fact identifier within the dataset."
+                },
+                "fact": {
+                  "type": "string",
+                  "description": "The verified fact, as one short statement."
+                },
+                "question": {
+                  "type": "string",
+                  "description": "The question this fact answers."
+                },
+                "relevance": {
+                  "type": "number",
+                  "description": "Probability, 0–1, that this fact answers the query, from the ranking model."
+                },
+                "confidence": {
+                  "type": "number",
+                  "description": "How well the sources support the fact, 0–1, from source weights and independent corroboration."
+                },
+                "corroborated_by": {
+                  "type": "integer",
+                  "description": "Number of independent sources that state this fact."
+                },
+                "contested": {
+                  "type": "boolean",
+                  "description": "True when some sources disagree with this fact."
+                },
+                "conflicting_claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Competing versions of a contested fact, up to two."
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "description": "Source family, for example guide, reddit or x."
+                      },
+                      "site": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Guide site domain or community name, when known."
+                      },
+                      "url": {
+                        "type": "string",
+                        "description": "Link to the original page, post or comment."
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "site",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Up to three supporting sources, guide sites first."
+                },
+                "attributes": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "description": "Dataset-specific fields, for example the fact type and whether it is a story spoiler."
+                },
+                "updated_at": {
+                  "type": "string",
+                  "description": "When this fact was last updated (ISO 8601, UTC)."
+                }
+              },
+              "required": [
+                "id",
+                "fact",
+                "question",
+                "relevance",
+                "confidence",
+                "corroborated_by",
+                "contested",
+                "conflicting_claims",
+                "sources",
+                "attributes",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "dataset",
+          "query",
+          "found",
+          "results"
+        ],
+        "additionalProperties": false
+      },
+      "DatasetListResponse": {
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dataset": {
+                  "type": "string",
+                  "description": "Name to pass as dataset."
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "What the dataset covers."
+                },
+                "fact_count": {
+                  "type": "integer"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "description": "Last sync time (ISO 8601, UTC)."
+                },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "by_type": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Fact count per fact type, for example mission or weapon."
+                    },
+                    "by_source": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Facts supported by each source family (guide, reddit, x); a fact can count for several."
+                    },
+                    "multi_source_facts": {
+                      "type": "integer",
+                      "description": "Facts stated by at least two independent sources."
+                    },
+                    "contested_facts": {
+                      "type": "integer",
+                      "description": "Facts that some sources disagree with."
+                    }
+                  },
+                  "required": [
+                    "by_type",
+                    "by_source",
+                    "multi_source_facts",
+                    "contested_facts"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Coverage figures for the dataset."
+                }
+              },
+              "required": [
+                "dataset",
+                "title",
+                "description",
+                "fact_count",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "datasets"
         ],
         "additionalProperties": false
       },
@@ -544,7 +770,8 @@
         "properties": {
           "url": {
             "type": "string",
-            "format": "uri"
+            "format": "uri",
+            "description": "Absolute http or https URL to start from, e.g. https://example.com. A bare domain without the scheme is rejected with 400."
           },
           "type": {
             "type": "string",
@@ -1612,6 +1839,214 @@
         }
       }
     },
+    "/dataset": {
+      "post": {
+        "operationId": "queryDataset",
+        "summary": "Query a verified fact dataset",
+        "description": "Answer a question from a curated, verified dataset instead of the open web. Each result is one short fact with relevance, confidence, the number of independent sources that state it, whether sources disagree (contested, with the competing claims) and links to the sources. GET /dataset lists the datasets and what they cover; the first is gta6 (GTA 6 gameplay: missions, vehicles, weapons, money, collectibles, settings, bugs and fixes).\n\nAsk in natural language and put constraints such as platform or version in the question. Non-English questions are translated before matching, and query_en shows the translation. Story spoilers are left out unless the question asks about the story.\n\nfound says whether the best fact answers the question. When found is false, results are only the closest facts, which may not answer it; say that the dataset has no answer or use POST /search instead. Only answered queries (found: true) are charged.\n\nAccount credits only; no batch requests or payment protocols. Unknown fields are rejected; validation failures return 422 with errors entries containing field, message and code. An unknown dataset returns 400 with the available names. Normal account limits apply (200 requests per minute). Costs 1 credit per request.",
+        "tags": [
+          "Datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetQueryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dataset": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "Dataset to query, for example gta6. GET /dataset lists the available datasets."
+                  },
+                  "query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Natural-language question, for example \"how do I lose a wanted level fast\". Put constraints such as platform or version in the question itself. Non-English questions are translated before matching."
+                  },
+                  "max_results": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 5,
+                    "description": "Maximum facts to return, 1–10; default 5."
+                  }
+                },
+                "required": [
+                  "dataset",
+                  "query"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listDatasets",
+        "summary": "List verified fact datasets",
+        "description": "List the datasets POST /dataset can query, with what each covers, its number of facts and when it was last updated. Free. Free to call.",
+        "tags": [
+          "Datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/feedback": {
       "post": {
         "operationId": "feedback",
@@ -2040,6 +2475,64 @@
                       "allow"
                     ],
                     "default": "disabled"
+                  },
+                  "tweet": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Draw X post URLs as a post card. false captures x.com in the browser."
+                      },
+                      "theme": {
+                        "type": "string",
+                        "enum": [
+                          "light",
+                          "dark"
+                        ],
+                        "description": "Card theme. Defaults to color_scheme."
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 300,
+                        "maximum": 1000,
+                        "default": 550,
+                        "description": "Card width in CSS pixels."
+                      },
+                      "scale": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3,
+                        "default": 2,
+                        "description": "Pixel density of the image."
+                      },
+                      "background": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "light",
+                          "dark",
+                          "sunset",
+                          "ocean",
+                          "forest",
+                          "candy"
+                        ],
+                        "default": "none",
+                        "description": "Background around the card. none returns the card alone."
+                      },
+                      "show_metrics": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Show reply, repost, like and view counts."
+                      },
+                      "watermark": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Add a small s1.dev mark under the card."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Options for X post URLs (x.com or twitter.com /status/ links)."
                   }
                 },
                 "required": [
@@ -2096,7 +2589,7 @@
       "post": {
         "operationId": "search",
         "summary": "Search the web using multiple search engines",
-        "description": "Search the live public web when the answer depends on current information, sources, or research a model's training data cannot cover. Returns ranked results with id, title, URL, snippet, and `published_date` (ISO 8601, when the engine exposes one) across 13+ engines, with optional images. Set `crawl_results` to pull the top N result pages in the same call — each crawled page is billed as an additional crawl — or pass a result URL to POST /crawl separately. Costs 1 credit per request.",
+        "description": "Search the live public web when the answer depends on current information, sources, or research a model's training data cannot cover. Returns ranked results with id, title, URL, snippet, and `published_date` (ISO 8601, when the engine exposes one) across 13+ engines, with optional images. Set `crawl_results` to pull the top N result pages in the same call — each crawled page is billed as an additional crawl — or pass a result URL to POST /crawl separately. Yuanbao supports time filters and either one included exact hostname or up to five excluded hostnames. It rejects language and image filters; page > 1 is available only without time or site filters. Costs 1 credit per request.",
         "tags": [
           "Search"
         ],
@@ -2250,7 +2743,8 @@
                           "",
                           "baidu",
                           "360",
-                          "quark"
+                          "quark",
+                          "yuanbao"
                         ]
                       },
                       "max_results": {
@@ -2339,7 +2833,8 @@
                             "",
                             "baidu",
                             "360",
-                            "quark"
+                            "quark",
+                            "yuanbao"
                           ]
                         },
                         "max_results": {
@@ -3629,7 +4124,8 @@
                 "properties": {
                   "url": {
                     "type": "string",
-                    "format": "uri"
+                    "format": "uri",
+                    "description": "Absolute http or https URL to start from, e.g. https://example.com. A bare domain without the scheme is rejected with 400."
                   },
                   "type": {
                     "type": "string",
