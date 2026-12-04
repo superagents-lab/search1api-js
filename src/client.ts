@@ -23,6 +23,9 @@ import type {
   FeedbackResponse,
   HealthResponse,
   JsonValue,
+  DatasetListResponse,
+  DatasetQueryOptions,
+  DatasetQueryResponse,
   MapsOptions,
   MapsResponse,
   NewsOptions,
@@ -148,6 +151,16 @@ function screenshotBody(url: string, options: ScreenshotOptions) {
     omit_background: options.omitBackground,
     color_scheme: options.colorScheme,
     animations: options.animations,
+    tweet: options.tweet
+      ? compact({
+          enabled: options.tweet.enabled,
+          theme: options.tweet.theme,
+          width: options.tweet.width,
+          scale: options.tweet.scale,
+          background: options.tweet.background,
+          show_metrics: options.tweet.showMetrics,
+        })
+      : undefined,
   });
 }
 
@@ -331,6 +344,31 @@ export class Search1API {
       method: 'POST',
       body: mapsBody(query, options),
     });
+  }
+
+  /**
+   * Answer a question from a verified fact dataset, such as `gta6`. 1 credit
+   * only when `found` is true; when it is false the results are only the
+   * closest facts.
+   */
+  async queryDataset(
+    dataset: string,
+    query: string,
+    options: DatasetQueryOptions = {},
+    requestOptions: RequestOptions = {}
+  ): Promise<DatasetQueryResponse> {
+    return this.requestJson<DatasetQueryResponse>('/dataset', {
+      ...requestOptions,
+      method: 'POST',
+      body: compact({ dataset, query, max_results: options.maxResults }),
+    });
+  }
+
+  /** List the verified datasets and what they cover. Free. */
+  async listDatasets(
+    requestOptions: RequestOptions = {}
+  ): Promise<DatasetListResponse> {
+    return this.requestJson<DatasetListResponse>('/dataset', requestOptions);
   }
 
   async crawl(

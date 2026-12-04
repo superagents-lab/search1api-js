@@ -32,6 +32,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List verified fact datasets
+         * @description List the datasets POST /dataset can query, with what each covers, its number of facts and when it was last updated. Free. Free to call.
+         */
+        get: operations["listDatasets"];
+        put?: never;
+        /**
+         * Query a verified fact dataset
+         * @description Answer a question from a curated, verified dataset instead of the open web. Each result is one short fact with relevance, confidence, the number of independent sources that state it, whether sources disagree (contested, with the competing claims) and links to the sources. GET /dataset lists the datasets and what they cover; the first is gta6 (GTA 6 gameplay: missions, vehicles, weapons, money, collectibles, settings, bugs and fixes).
+         *
+         *     Ask in natural language and put constraints such as platform or version in the question. Non-English questions are translated before matching, and query_en shows the translation. Story spoilers are left out unless the question asks about the story.
+         *
+         *     found says whether the best fact answers the question. When found is false, results are only the closest facts, which may not answer it; say that the dataset has no answer or use POST /search instead. Only answered queries (found: true) are charged.
+         *
+         *     Account credits only; no batch requests or payment protocols. Unknown fields are rejected; validation failures return 422 with errors entries containing field, message and code. An unknown dataset returns 400 with the available names. Normal account limits apply (200 requests per minute). Costs 1 credit per request.
+         */
+        post: operations["queryDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/feedback": {
         parameters: {
             query?: never;
@@ -83,7 +113,7 @@ export interface paths {
         put?: never;
         /**
          * Search the web using multiple search engines
-         * @description Search the live public web when the answer depends on current information, sources, or research a model's training data cannot cover. Returns ranked results with id, title, URL, snippet, and `published_date` (ISO 8601, when the engine exposes one) across 13+ engines, with optional images. Set `crawl_results` to pull the top N result pages in the same call — each crawled page is billed as an additional crawl — or pass a result URL to POST /crawl separately. Costs 1 credit per request.
+         * @description Search the live public web when the answer depends on current information, sources, or research a model's training data cannot cover. Returns ranked results with id, title, URL, snippet, and `published_date` (ISO 8601, when the engine exposes one) across 13+ engines, with optional images. Set `crawl_results` to pull the top N result pages in the same call — each crawled page is billed as an additional crawl — or pass a result URL to POST /crawl separately. Yuanbao supports time filters and either one included exact hostname or up to five excluded hostnames. It rejects language and image filters; page > 1 is available only without time or site filters. Costs 1 credit per request.
          */
         post: operations["search"];
         delete?: never;
@@ -302,6 +332,17 @@ export interface components {
             ok?: false;
             error?: string;
             message?: string;
+            /**
+             * Format: uri
+             * @description Credits top-up URL, included when an authenticated account has insufficient credits (402). Payment protocol challenges do not include this field.
+             */
+            top_up_url?: string;
+            /** @description Included on an insufficient-credits 402 for a new account whose first-payment bonus is still open: the extra credits its first payment adds, and when the offer ends. */
+            first_payment_bonus?: {
+                credits: number;
+                /** Format: date-time */
+                expires_at: string;
+            };
             errors?: {
                 field?: string;
                 message?: string;
@@ -312,7 +353,7 @@ export interface components {
             title?: string;
             status?: number;
             detail?: string;
-            /** @description `/crawl` and `/extract`: why the page could not be read, e.g. `NOT_FOUND`, `GONE`, `FORBIDDEN`, `AUTH_REQUIRED`, `BLOCKED`, `RATE_LIMITED`, `DNS_NOT_FOUND`, `TARGET_UNREACHABLE`, `TARGET_BAD_REQUEST`, `TIMEOUT`, `QUALITY_CHECK`. */
+            /** @description `/crawl` and `/extract`: why the page could not be read, e.g. `NOT_FOUND`, `GONE`, `FORBIDDEN`, `AUTH_REQUIRED`, `BLOCKED`, `RATE_LIMITED`, `DNS_NOT_FOUND`, `TARGET_UNREACHABLE`, `TARGET_BAD_REQUEST`, `TIMEOUT`, `QUALITY_CHECK`, `BUSY` (our crawler is at capacity; retry shortly). */
             failureCategory?: string;
             /** @description `/crawl` and `/extract`: the HTTP status the target site itself returned, when it answered. */
             upstreamStatus?: number;
@@ -322,7 +363,7 @@ export interface components {
         SearchParameters: {
             query: string;
             /** @enum {string} */
-            search_service?: "google" | "bing" | "bingcn" | "duckduckgo" | "yahoo" | "yandex" | "youtube" | "x" | "reddit" | "github" | "arxiv" | "wechat" | "bilibili" | "imdb" | "wikipedia" | "grokipedia" | "" | "baidu" | "360" | "quark";
+            search_service?: "google" | "bing" | "bingcn" | "duckduckgo" | "yahoo" | "yandex" | "youtube" | "x" | "reddit" | "github" | "arxiv" | "wechat" | "bilibili" | "imdb" | "wikipedia" | "grokipedia" | "" | "baidu" | "360" | "quark" | "yuanbao";
             /** @default 5 */
             max_results: number;
             /** @default 1 */
@@ -383,6 +424,8 @@ export interface components {
                  * @description Public Google Maps link for this place.
                  */
                 maps_url: string;
+                /** @description Google Maps customer id (CID) of the place, as a decimal string. */
+                cid?: string;
                 address?: string;
                 phone?: string;
                 /** Format: uri */
@@ -412,6 +455,74 @@ export interface components {
                 /** @description Source display text for the business price range, not a numeric amount or normalized currency. */
                 price?: string;
                 description?: string;
+            }[];
+        };
+        DatasetQueryResponse: {
+            dataset: string;
+            query: string;
+            /** @description The English translation used for matching, for non-English queries. */
+            query_en?: string;
+            /** @description Whether the best fact answers the query. When false, results are only the closest facts and the request is not charged. */
+            found: boolean;
+            results: {
+                /** @description Stable fact identifier within the dataset. */
+                id: string;
+                /** @description The verified fact, as one short statement. */
+                fact: string;
+                /** @description The question this fact answers. */
+                question: string;
+                /** @description Probability, 0–1, that this fact answers the query, from the ranking model. */
+                relevance: number;
+                /** @description How well the sources support the fact, 0–1, from source weights and independent corroboration. */
+                confidence: number;
+                /** @description Number of independent sources that state this fact. */
+                corroborated_by: number;
+                /** @description True when some sources disagree with this fact. */
+                contested: boolean;
+                /** @description Competing versions of a contested fact, up to two. */
+                conflicting_claims: string[];
+                /** @description Up to three supporting sources, guide sites first. */
+                sources: {
+                    /** @description Source family, for example guide, reddit or x. */
+                    source: string;
+                    /** @description Guide site domain or community name, when known. */
+                    site: string | null;
+                    /** @description Link to the original page, post or comment. */
+                    url: string;
+                }[];
+                /** @description Dataset-specific fields, for example the fact type and whether it is a story spoiler. */
+                attributes: {
+                    [key: string]: unknown;
+                };
+                /** @description When this fact was last updated (ISO 8601, UTC). */
+                updated_at: string;
+            }[];
+        };
+        DatasetListResponse: {
+            datasets: {
+                /** @description Name to pass as dataset. */
+                dataset: string;
+                title: string;
+                /** @description What the dataset covers. */
+                description: string;
+                fact_count: number;
+                /** @description Last sync time (ISO 8601, UTC). */
+                updated_at: string;
+                /** @description Coverage figures for the dataset. */
+                stats?: {
+                    /** @description Fact count per fact type, for example mission or weapon. */
+                    by_type: {
+                        [key: string]: number;
+                    };
+                    /** @description Facts supported by each source family (guide, reddit, x); a fact can count for several. */
+                    by_source: {
+                        [key: string]: number;
+                    };
+                    /** @description Facts stated by at least two independent sources. */
+                    multi_source_facts: number;
+                    /** @description Facts that some sources disagree with. */
+                    contested_facts: number;
+                };
             }[];
         };
         NewsParameters: {
@@ -467,7 +578,10 @@ export interface components {
             };
         };
         DeepcrawlRequest: {
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Absolute http or https URL to start from, e.g. https://example.com. A bare domain without the scheme is rejected with 400.
+             */
             url: string;
             /** @enum {string} */
             type?: "sitemap" | "all";
@@ -896,6 +1010,168 @@ export interface operations {
             };
         };
     };
+    listDatasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    queryDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Dataset to query, for example gta6. GET /dataset lists the available datasets. */
+                    dataset: string;
+                    /** @description Natural-language question, for example "how do I lose a wanted level fast". Put constraints such as platform or version in the question itself. Non-English questions are translated before matching. */
+                    query: string;
+                    /**
+                     * @description Maximum facts to return, 1–10; default 5.
+                     * @default 5
+                     */
+                    max_results?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetQueryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     feedback: {
         parameters: {
             query?: never;
@@ -1063,6 +1339,45 @@ export interface operations {
                      * @enum {string}
                      */
                     animations?: "disabled" | "allow";
+                    /** @description Options for X post URLs (x.com or twitter.com /status/ links). */
+                    tweet?: {
+                        /**
+                         * @description Draw X post URLs as a post card. false captures x.com in the browser.
+                         * @default true
+                         */
+                        enabled?: boolean;
+                        /**
+                         * @description Card theme. Defaults to color_scheme.
+                         * @enum {string}
+                         */
+                        theme?: "light" | "dark";
+                        /**
+                         * @description Card width in CSS pixels.
+                         * @default 550
+                         */
+                        width?: number;
+                        /**
+                         * @description Pixel density of the image.
+                         * @default 2
+                         */
+                        scale?: number;
+                        /**
+                         * @description Background around the card. none returns the card alone.
+                         * @default none
+                         * @enum {string}
+                         */
+                        background?: "none" | "light" | "dark" | "sunset" | "ocean" | "forest" | "candy";
+                        /**
+                         * @description Show reply, repost, like and view counts.
+                         * @default true
+                         */
+                        show_metrics?: boolean;
+                        /**
+                         * @description Add a small s1.dev mark under the card.
+                         * @default false
+                         */
+                        watermark?: boolean;
+                    };
                 };
             };
         };
@@ -1182,7 +1497,7 @@ export interface operations {
                 "application/json": {
                     query: string;
                     /** @enum {string} */
-                    search_service?: "google" | "bing" | "bingcn" | "duckduckgo" | "yahoo" | "yandex" | "youtube" | "x" | "reddit" | "github" | "arxiv" | "wechat" | "bilibili" | "imdb" | "wikipedia" | "grokipedia" | "" | "baidu" | "360" | "quark";
+                    search_service?: "google" | "bing" | "bingcn" | "duckduckgo" | "yahoo" | "yandex" | "youtube" | "x" | "reddit" | "github" | "arxiv" | "wechat" | "bilibili" | "imdb" | "wikipedia" | "grokipedia" | "" | "baidu" | "360" | "quark" | "yuanbao";
                     /** @default 5 */
                     max_results?: number;
                     /** @default 1 */
@@ -1201,7 +1516,7 @@ export interface operations {
                 } | {
                     query: string;
                     /** @enum {string} */
-                    search_service?: "google" | "bing" | "bingcn" | "duckduckgo" | "yahoo" | "yandex" | "youtube" | "x" | "reddit" | "github" | "arxiv" | "wechat" | "bilibili" | "imdb" | "wikipedia" | "grokipedia" | "" | "baidu" | "360" | "quark";
+                    search_service?: "google" | "bing" | "bingcn" | "duckduckgo" | "yahoo" | "yandex" | "youtube" | "x" | "reddit" | "github" | "arxiv" | "wechat" | "bilibili" | "imdb" | "wikipedia" | "grokipedia" | "" | "baidu" | "360" | "quark" | "yuanbao";
                     /** @default 5 */
                     max_results?: number;
                     /** @default 1 */
@@ -1926,7 +2241,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** Format: uri */
+                    /**
+                     * Format: uri
+                     * @description Absolute http or https URL to start from, e.g. https://example.com. A bare domain without the scheme is rejected with 400.
+                     */
                     url: string;
                     /** @enum {string} */
                     type?: "sitemap" | "all";

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-04
+
+- `screenshot` takes a `tweet` option for X (Twitter) post URLs, which the API now draws as a post card: `theme`, `width`, `scale`, `background` (`none`, `light`, `dark`, `sunset`, `ocean`, `forest`, `candy`), `showMetrics`, and `enabled: false` to capture x.com in the browser instead.
+- New `queryDataset(dataset, query, { maxResults })` for `POST /dataset` (verified fact datasets, starting with `gta6`; 1 credit only when `found` is true) and `listDatasets()` for `GET /dataset`, with `DatasetQueryResponse`, `DatasetFact` and `DatasetListResponse` types.
+- The bundled OpenAPI snapshot and generated types are synced with the API.
+
 ## 0.7.0 - 2026-11-09
 
 Breaking: `extract(url, options)` requires `options.prompt` and `options.responseFormat`, matching the API. `responseFormat` is typed as `ExtractResponseFormat`: `{ type: 'json_schema', json_schema: <your JSON Schema> }`. The API never accepted a request without them; it now rejects one with `422` and an `errors` array instead of `400`, which the client raises as `UnprocessableEntityError`. The bundled OpenAPI snapshot records the required fields, the request example and `TARGET_BAD_REQUEST` in `failureCategory`.
