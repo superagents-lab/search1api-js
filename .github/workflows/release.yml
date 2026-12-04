@@ -1,8 +1,13 @@
 name: Release
 
+# Run this workflow on main (workflow_dispatch) to release the version in
+# package.json: it publishes to npm, then creates the v<version> GitHub
+# Release. Publishing a GitHub Release by hand still works too. Every step
+# skips what is already published, so a re-run only fills in what is missing.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,7 +34,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Release only from main
+        if: github.event_name == 'workflow_dispatch'
+        run: test "$GITHUB_REF" = refs/heads/main
       - name: Verify release tag
+        if: github.event_name == 'release'
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: >-
@@ -43,4 +52,24 @@ jobs:
             echo "$PACKAGE_SPEC is already published"
           else
             npm publish
+          fi
+
+  # A Release created with GITHUB_TOKEN does not start this workflow again.
+  github-release:
+    needs: publish
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has a GitHub Release"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
           fi
