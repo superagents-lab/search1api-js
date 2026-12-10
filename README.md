@@ -228,6 +228,149 @@ console.log(page.results.highlights);
 can't be built, `highlights_error` is set and `content` carries the full page.
 Highlights add 2 credits per page, charged only when they are returned.
 
+## Social Media API
+
+`client.social` reads public profiles, posts, comments, videos and transcripts
+on X, Instagram, Facebook, TikTok, YouTube and Reddit, and searches X, YouTube
+and Reddit. Each platform is a namespace with one method per endpoint:
+
+```ts
+const profile = await client.social.x.profile({ handle: 'nasa' });
+console.log(profile.data.profile.name, profile.data.profile.followers_count);
+
+const posts = await client.social.x.userPosts({ handle: 'nasa' });
+for (const post of posts.data.items) {
+  console.log(post.created_at, post.text, post.like_count);
+}
+
+const transcript = await client.social.youtube.videoTranscript({
+  url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+});
+console.log(transcript.data.transcript.text);
+
+const top = await client.social.reddit.subreddit({
+  name: 'typescript',
+  sort: 'top',
+  time: 'week',
+});
+```
+
+| Namespace   | Methods                                                               |
+| ----------- | --------------------------------------------------------------------- |
+| `x`         | `search`, `profile`, `userPosts`, `post`, `postReplies`, `postThread` |
+| `instagram` | `profile`, `userPosts`, `post`, `postComments`                        |
+| `facebook`  | `profile`, `profilePosts`                                             |
+| `tiktok`    | `profile`, `video`                                                    |
+| `youtube`   | `search`, `channel`, `video`, `videoTranscript`, `videoComments`      |
+| `reddit`    | `search`, `subreddit`, `post`, `postComments`                         |
+
+Lookups take a `handle`, a public `url` or the platform's `id`, whichever the
+endpoint accepts. The parameters and the response of every method are typed.
+
+`client.social` is also a function that takes the platform and the endpoint
+path, for when they are data rather than code. This is the same request as
+`client.social.x.userPosts(...)`:
+
+```ts
+const posts = await client.social('x', 'user/posts', { handle: 'nasa' });
+```
+
+Every response has the same envelope: `success`, `platform`, `endpoint`,
+`data`, `credits_used`, `request_id`, and `pagination` on lists. `data` holds
+one object under a key named after what you asked for (`profile`, `post`,
+`video`, `channel`, `transcript`) or a list in `data.items`. Fields without a
+value are left out rather than sent as `null`, and platform-specific extras
+arrive as additional keys.
+
+To page through a list, send `pagination.next_cursor` back as `cursor`:
+
+```ts
+let cursor: string | undefined;
+do {
+  const page = await client.social.x.userPosts({ handle: 'nasa', cursor });
+  for (const post of page.data.items) console.log(post.url);
+  cursor = page.pagination?.next_cursor ?? undefined;
+} while (cursor);
+```
+
+An Instagram request costs 3 credits and every other request 1 credit. Errors
+and empty lists are free, and `credits_used` states what was charged. The
+Social Media API is not available with pay-per-request payments.
+
+Errors are thrown as the usual classes, and `error.type` tells them apart:
+`invalid_params` (`BadRequestError`), `not_found` when the account, post or
+video does not exist or is private (`NotFoundError`), `unknown_endpoint`
+(`NotFoundError`) and `upstream_unavailable` when the data could not be
+fetched (`InternalServerError`, retried like other `5xx` responses):
+
+```ts
+import { NotFoundError } from '@search1api/client';
+
+try {
+  await client.social.instagram.profile({ handle: 'no_such_account' });
+} catch (error) {
+  if (error instanceof NotFoundError && error.type === 'not_found') {
+    console.log('No such account');
+  } else {
+    throw error;
+  }
+}
+```
+
+## E-commerce API
+
+`client.ecommerce` searches products and reads product pages, seller offers
+and reviews on Amazon, Walmart, eBay, Etsy, Flipkart, Myntra, Google Shopping
+and Wayfair:
+
+```ts
+const results = await client.ecommerce.amazon.search({ query: 'usb c hub' });
+for (const item of results.data.items) {
+  console.log(item.position, item.title, item.price?.raw, item.rating);
+}
+
+const { data } = await client.ecommerce.amazon.product({
+  id: 'B0CHX1W1XY',
+  country: 'de',
+});
+console.log(data.product.title, data.product.price?.amount);
+
+const lamps = await client.ecommerce.googleShopping.search({
+  query: 'desk lamp',
+  country: 'gb',
+});
+
+const reviews = await client.ecommerce.walmart.productReviews({
+  url: 'https://www.walmart.com/ip/5689919121',
+  sort: 'newest',
+});
+```
+
+| Namespace        | Methods                                                                  |
+| ---------------- | ------------------------------------------------------------------------ |
+| `amazon`         | `search`, `searchSuggestions`, `product`, `productOffers`, `bestsellers` |
+| `walmart`        | `search`, `product`, `productReviews`                                    |
+| `ebay`           | `search`, `product`                                                      |
+| `etsy`           | `search`, `product`                                                      |
+| `flipkart`       | `search`, `product`                                                      |
+| `myntra`         | `search`, `product`                                                      |
+| `googleShopping` | `search`                                                                 |
+| `wayfair`        | `product`                                                                |
+
+A product is looked up by its `url` or, where the endpoint accepts one, its
+`id` (the ASIN on Amazon). `country` selects the marketplace on Amazon, eBay and
+Google Shopping and defaults to `us`. The generic form uses the API's own
+names: `client.ecommerce('google_shopping', 'search', { query: 'desk lamp' })`.
+
+Responses, paging and errors work as in the Social Media API. Search results
+are in `data.items` and a product in `data.product`, with prices as
+`{ amount, currency, raw }`. Paged lists take `page`; `pagination.next_cursor`
+is the next page number, and it is accepted as `cursor` too.
+
+A Google Shopping search costs 2 credits and every other request 1 credit.
+Errors and empty lists are free. The E-commerce API is not available with
+pay-per-request payments.
+
 ## Other APIs
 
 The client also provides `news`, `crawl`, `sitemap`, `trending`,

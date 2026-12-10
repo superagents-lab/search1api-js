@@ -516,7 +516,11 @@ export interface Search1APIOptions {
 
 export interface ApiErrorBody {
   ok?: false;
-  error?: string;
+  /**
+   * A short label of the status, or `{ type, message }` on errors answered by
+   * the Social Media API and the E-commerce API.
+   */
+  error?: string | { type?: string; message?: string };
   message?: string;
   errors?: Array<{
     field?: string;

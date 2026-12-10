@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 - 2026-12-11
+
+- New `client.social`, the Social Media API: public profiles, posts, comments, videos and transcripts on X, Instagram, Facebook, TikTok, YouTube and Reddit, plus search on X, YouTube and Reddit. One namespace per platform and one method per endpoint, for example `client.social.x.userPosts({ handle })` and `client.social.youtube.videoTranscript({ url })`.
+- New `client.ecommerce`, the E-commerce API: product search, product pages, seller offers and reviews on Amazon, Walmart, eBay, Etsy, Flipkart, Myntra, Google Shopping and Wayfair, for example `client.ecommerce.amazon.search({ query })` and `client.ecommerce.amazon.product({ id, country })`.
+- Both are also functions that take the platform and endpoint path: `client.social('x', 'user/posts', { handle })`, `client.ecommerce('google_shopping', 'search', { query })`. Requests are `GET /{social|ecommerce}/{platform}/{endpoint}` with the parameters in the query string.
+- Every response is a `PlatformDataResponse`: `success`, `platform`, `endpoint`, `data`, `credits_used`, `request_id`, and `pagination` on lists (send `pagination.next_cursor` back as `cursor` for the next page). Parameters and `data` are typed per endpoint (`SocialParams`, `SocialData`, `SocialResponse`, `EcommerceParams`, `EcommerceData`, `EcommerceResponse`, with the `SocialPlatform`, `SocialEndpoint`, `EcommercePlatform` and `EcommerceEndpoint` unions), using the shared shapes `SocialProfile`, `SocialPost`, `SocialVideo`, `SocialComment`, `VideoTranscript`, `Product`, `ProductSearchItem`, `ProductOffer` and `ProductReview`.
+- An Instagram request costs 3 credits, a Google Shopping search 2, and every other request 1. Errors and empty lists are free.
+- `APIStatusError` gains `type`, set from error bodies of the form `{ success: false, error: { type, message } }`: `invalid_params` (`BadRequestError`), `not_found` and `unknown_endpoint` (`NotFoundError`), `upstream_unavailable` (`InternalServerError`). `ApiErrorBody.error` is typed as a string or that object accordingly.
+
 ## 0.9.0 - 2026-12-10
 
 - `crawl` and `crawlBatch` take `highlights: { query, includeContent }`: the response's `results.highlights` holds only the passages that answer the query, verbatim and in page order. `content` is left out unless `includeContent` is true; `highlights_error` is set (with the full `content`) when highlights can't be built. 2 extra credits per page, only when highlights are returned.

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { ECOMMERCE_CATALOG, SOCIAL_CATALOG } from '../src/platforms.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AuthenticationError,
@@ -552,8 +553,22 @@ describe('Search1API TypeScript client', () => {
     const contract = JSON.parse(await readFile(contractUrl, 'utf8')) as {
       paths: Record<string, Record<string, { operationId: string }>>;
     };
-    const operationIds = Object.values(contract.paths)
-      .flatMap((path) => Object.values(path))
+    const platformPaths = Object.keys(contract.paths)
+      .filter((path) => /^\/(social|ecommerce)\//.test(path))
+      .sort();
+    const catalogPaths = [
+      ...Object.entries(SOCIAL_CATALOG).flatMap(([platform, endpoints]) =>
+        Object.keys(endpoints as object).map((e) => `/social/${platform}/${e}`)
+      ),
+      ...Object.entries(ECOMMERCE_CATALOG).flatMap(([platform, endpoints]) =>
+        Object.keys(endpoints as object).map((e) => `/ecommerce/${platform}/${e}`)
+      ),
+    ].sort();
+    expect(platformPaths).toEqual(catalogPaths);
+
+    const operationIds = Object.entries(contract.paths)
+      .filter(([path]) => !platformPaths.includes(path))
+      .flatMap(([, path]) => Object.values(path))
       .map((operation) => operation.operationId)
       .sort();
 

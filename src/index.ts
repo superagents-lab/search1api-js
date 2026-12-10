@@ -16,6 +16,7 @@ export {
   UnprocessableEntityError,
 } from './errors.js';
 export type * from './types.js';
+export type * from './platforms.js';
 export type {
   components as OpenAPIComponents,
   paths as OpenAPIPaths,
