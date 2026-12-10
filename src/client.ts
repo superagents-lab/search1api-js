@@ -119,6 +119,19 @@ function newsBody(query: string, options: NewsOptions) {
   });
 }
 
+function crawlBody(url: string, options: CrawlOptions) {
+  return compact({
+    url,
+    enableFallback: options.enableFallback,
+    highlights: options.highlights
+      ? compact({
+          query: options.highlights.query,
+          include_content: options.highlights.includeContent,
+        })
+      : undefined,
+  });
+}
+
 function deepcrawlBody(url: string, options: DeepcrawlOptions) {
   return compact({
     url,
@@ -379,7 +392,7 @@ export class Search1API {
     return this.requestJson<CrawlResponse>('/crawl', {
       ...requestOptions,
       method: 'POST',
-      body: compact({ url, enableFallback: options.enableFallback }),
+      body: crawlBody(url, options),
     });
   }
 
@@ -390,9 +403,7 @@ export class Search1API {
     return this.requestJson<CrawlResponse[]>('/crawl', {
       ...requestOptions,
       method: 'POST',
-      body: requests.map(({ url, enableFallback }) =>
-        compact({ url, enableFallback })
-      ),
+      body: requests.map(({ url, ...options }) => crawlBody(url, options)),
     });
   }
 

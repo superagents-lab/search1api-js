@@ -678,6 +678,24 @@
           "enableFallback": {
             "type": "boolean",
             "default": true
+          },
+          "highlights": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "include_content": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -947,6 +965,33 @@
           "in_reply_to_id": {
             "type": "string",
             "description": "`x` only: id of the post this one replies to. Omitted when it is not a reply."
+          },
+          "in_reply_to_user_id": {
+            "type": "string",
+            "description": "`x` only: numeric id of the account this post replies to, when the source reports it."
+          },
+          "in_reply_to_username": {
+            "type": "string",
+            "description": "`x` only: username (without @) of the account this post replies to, when the source reports it."
+          },
+          "quoted_post": {
+            "type": "object",
+            "description": "`x` only: the post this one quotes. Omitted when it quotes nothing or the source does not report it.",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "text": {
+                "type": "string"
+              },
+              "author_username": {
+                "type": "string"
+              }
+            }
           },
           "media": {
             "type": "array",
@@ -1294,8 +1339,7 @@
         "type": "object",
         "required": [
           "title",
-          "link",
-          "content"
+          "link"
         ],
         "properties": {
           "title": {
@@ -1306,7 +1350,19 @@
             "format": "uri"
           },
           "content": {
-            "type": "string"
+            "type": "string",
+            "description": "The page as Markdown. Left out when `highlights` was requested, unless `highlights.include_content` is true."
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "With `highlights`: the passages of the page that answer `highlights.query`, copied verbatim in page order. Empty when nothing on the page is relevant."
+          },
+          "highlights_error": {
+            "type": "string",
+            "description": "Set when highlights could not be built; `content` then carries the full page and highlights are not charged."
           },
           "metadata": {
             "type": "object",
@@ -3301,7 +3357,7 @@
       "post": {
         "operationId": "crawl",
         "summary": "Crawl a URL and extract its content",
-        "description": "Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Costs 1 credit per request.",
+        "description": "Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Add `highlights: { query }` to get only the passages of the page that answer the query, copied verbatim, instead of the whole page: about a tenth of the text with nearly the same answer accuracy. Highlights cost 2 extra credits per page, charged only when they are returned. Costs 1 credit per request.",
         "tags": [
           "Crawl"
         ],
@@ -3460,6 +3516,24 @@
                       "enableFallback": {
                         "type": "boolean",
                         "default": true
+                      },
+                      "highlights": {
+                        "type": "object",
+                        "properties": {
+                          "query": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          "include_content": {
+                            "type": "boolean",
+                            "default": false
+                          }
+                        },
+                        "required": [
+                          "query"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -3480,6 +3554,24 @@
                         "enableFallback": {
                           "type": "boolean",
                           "default": true
+                        },
+                        "highlights": {
+                          "type": "object",
+                          "properties": {
+                            "query": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1000
+                            },
+                            "include_content": {
+                              "type": "boolean",
+                              "default": false
+                            }
+                          },
+                          "required": [
+                            "query"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

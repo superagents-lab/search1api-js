@@ -370,6 +370,43 @@ describe('Search1API TypeScript client', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('sends crawl highlights in snake_case, single and batch', async () => {
+    const result = {
+      crawlParameters: { url: 'https://example.com/a' },
+      results: {
+        title: 'A',
+        link: 'https://example.com/a',
+        highlights: ['The answer is 42.'],
+      },
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(result))
+      .mockResolvedValueOnce(jsonResponse([result]));
+    const client = new Search1API({ apiKey: 'test-key', fetch });
+
+    const single = await client.crawl('https://example.com/a', {
+      highlights: { query: 'what is the answer', includeContent: true },
+    });
+    expect(single.results.highlights).toEqual(['The answer is 42.']);
+    const body = JSON.parse(String(fetch.mock.calls[0][1].body));
+    expect(body).toEqual({
+      url: 'https://example.com/a',
+      highlights: { query: 'what is the answer', include_content: true },
+    });
+    const wireBody: OpenAPIComponents['schemas']['CrawlRequest'] = body;
+    expect(wireBody.highlights?.include_content).toBe(true);
+
+    await client.crawlBatch([
+      { url: 'https://example.com/a', highlights: { query: 'answer' } },
+      { url: 'https://example.com/b', enableFallback: false },
+    ]);
+    expect(JSON.parse(String(fetch.mock.calls[1][1].body))).toEqual([
+      { url: 'https://example.com/a', highlights: { query: 'answer' } },
+      { url: 'https://example.com/b', enableFallback: false },
+    ]);
+  });
+
   it('starts and polls a deepcrawl task', async () => {
     const fetch = vi
       .fn()
