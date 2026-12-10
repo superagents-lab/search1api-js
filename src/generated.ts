@@ -113,7 +113,7 @@ export interface paths {
         put?: never;
         /**
          * Search the web using multiple search engines
-         * @description Search the live public web when the answer depends on current information, sources, or research a model's training data cannot cover. Returns ranked results with id, title, URL, snippet, and `published_date` (ISO 8601, when the engine exposes one) across 13+ engines, with optional images. Set `crawl_results` to pull the top N result pages in the same call — each crawled page is billed as an additional crawl — or pass a result URL to POST /crawl separately. Yuanbao supports time filters and either one included exact hostname or up to five excluded hostnames. It rejects language and image filters; page > 1 is available only without time or site filters. Costs 1 credit per request.
+         * @description Search the live public web when the answer depends on current information, sources, or research a model's training data cannot cover. Returns ranked results with id, title, URL, snippet, and `published_date` (ISO 8601, when the engine exposes one) across 13+ engines, with optional images. Set `crawl_results` to pull the top N result pages in the same call — each crawled page is billed as an additional crawl — or pass a result URL to POST /crawl separately. Yuanbao supports time filters and either one included exact hostname or up to five excluded hostnames. It rejects language and image filters; page > 1 is available only without time or site filters. Timing: each search finishes within about 30 seconds, `crawl_results` and `image` included; result pages still loading at that point are left out and not charged. Set your client timeout to at least 35 seconds. In a batch, each item has its own 30-second budget. Costs 1 credit per request.
          */
         post: operations["search"];
         delete?: never;
@@ -133,7 +133,7 @@ export interface paths {
         put?: never;
         /**
          * Search news articles across multiple sources
-         * @description Search recent news when the question is about events, announcements, or coverage rather than reference material. Returns articles from verified publishers with title, URL, snippet, `published_date` (ISO 8601, when known), and optional full page content, filterable by site, language, and time range. For questions that are not time-sensitive, prefer POST /search. Costs 1 credit per request.
+         * @description Search recent news when the question is about events, announcements, or coverage rather than reference material. Returns articles from verified publishers with title, URL, snippet, `published_date` (ISO 8601, when known), and optional full page content, filterable by site, language, and time range. For questions that are not time-sensitive, prefer POST /search. Timing: each news search finishes within about 30 seconds, `crawl_results` and `image` included; article pages still loading at that point are left out and not charged. Set your client timeout to at least 35 seconds. In a batch, each item has its own 30-second budget. Costs 1 credit per request.
          */
         post: operations["news"];
         delete?: never;
@@ -173,7 +173,7 @@ export interface paths {
         put?: never;
         /**
          * Crawl a URL and extract its content
-         * @description Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Add `highlights: { query }` to get only the passages of the page that answer the query, copied verbatim, instead of the whole page: about a tenth of the text with nearly the same answer accuracy. Highlights cost 2 extra credits per page, charged only when they are returned. Costs 1 credit per request.
+         * @description Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. Set `format` to `"structured"` to also get the headings, links and tables of the page body as JSON. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Add `highlights: { query }` to get only the passages of the page that answer the query, copied verbatim, instead of the whole page: about a tenth of the text with nearly the same answer accuracy. Highlights cost 2 extra credits per page, charged only when they are returned. Timing: a page that cannot be read within about 20 seconds fails with `TIMEOUT`. Set your client timeout to at least 25 seconds for one URL, and longer for batches and highlights. Costs 1 credit per request.
          */
         post: operations["crawl"];
         delete?: never;
@@ -322,6 +322,990 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social/x/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search posts on X
+         * @description Search posts on X. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/x/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an X profile
+         * @description Get an X profile. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `handle`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/x/user/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the recent posts of an X account
+         * @description List the recent posts of an X account. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `handle`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXUserPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/x/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an X post
+         * @description Get an X post. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/x/post/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the replies to an X post
+         * @description List the replies to an X post. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXPostReplies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/x/post/thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the full thread an X post belongs to
+         * @description Get the full thread an X post belongs to. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXPostThread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/instagram/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an Instagram profile
+         * @description Get an Instagram profile. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `handle`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.
+         */
+        get: operations["socialInstagramProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/instagram/user/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the recent posts of an Instagram account
+         * @description List the recent posts of an Instagram account. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `handle`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.
+         */
+        get: operations["socialInstagramUserPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/instagram/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an Instagram post or reel
+         * @description Get an Instagram post or reel. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Returns the caption, date, author and like and comment counts; media file URLs are not included.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.
+         */
+        get: operations["socialInstagramPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/instagram/post/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the comments on an Instagram post or reel
+         * @description List the comments on an Instagram post or reel. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Returns one page with the most recent comments; there is no further page.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.
+         */
+        get: operations["socialInstagramPostComments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/facebook/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Facebook page profile
+         * @description Get a Facebook page profile. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`, `handle`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialFacebookProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/facebook/profile/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the recent posts of a Facebook page
+         * @description List the recent posts of a Facebook page. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null. Returns 3 posts per page.
+         *
+         *     Send at least one of `url`, `id`, `handle`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialFacebookProfilePosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/tiktok/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a TikTok profile
+         * @description Get a TikTok profile. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `handle`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialTiktokProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/tiktok/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a TikTok video
+         * @description Get a TikTok video. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialTiktokVideo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/youtube/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search YouTube videos
+         * @description Search YouTube videos. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Returns one page of up to 20 results; there is no further page.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialYoutubeSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/youtube/channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a YouTube channel
+         * @description Get a YouTube channel. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `handle`, `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialYoutubeChannel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/youtube/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a YouTube video
+         * @description Get a YouTube video. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialYoutubeVideo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/youtube/video/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the transcript of a YouTube video
+         * @description Get the transcript of a YouTube video. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Returns `data.transcript` with the `language`, the full `text` and timed `items`. Answers `not_found` when the video has no transcript in that language.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialYoutubeVideoTranscript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/youtube/video/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the comments on a YouTube video
+         * @description List the comments on a YouTube video. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialYoutubeVideoComments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/reddit/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Reddit posts
+         * @description Search Reddit posts. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialRedditSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/reddit/subreddit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the posts of a subreddit
+         * @description List the posts of a subreddit. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `name`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialRedditSubreddit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/reddit/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Reddit post with its comments
+         * @description Get a Reddit post with its comments. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Returns the post in `data.post` and its comments, in Reddit's default order, in `data.comments`.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialRedditPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/reddit/post/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the comments on a Reddit post, sorted and paged
+         * @description List the comments on a Reddit post, sorted and paged. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialRedditPostComments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/amazon/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Amazon products
+         * @description Search Amazon products. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceAmazonSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/amazon/search/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Amazon search suggestions for a phrase
+         * @description Get Amazon search suggestions for a phrase. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Suggestions come from the US marketplace. Each item of `data.items` carries a suggested `query`.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceAmazonSearchSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/amazon/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an Amazon product
+         * @description Get an Amazon product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Includes `top_reviews` when the product page shows reviews.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceAmazonProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/amazon/product/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the seller offers for an Amazon product
+         * @description List the seller offers for an Amazon product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceAmazonProductOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/amazon/bestsellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an Amazon best-seller ranking
+         * @description List an Amazon best-seller ranking. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `category`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceAmazonBestsellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/walmart/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Walmart products
+         * @description Search Walmart products. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null. Covers walmart.com (United States).
+         *
+         *     Send at least one of `query`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceWalmartSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/walmart/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Walmart product
+         * @description Get a Walmart product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Covers walmart.com (United States).
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceWalmartProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/walmart/product/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the reviews of a Walmart product
+         * @description List the reviews of a Walmart product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null. Covers walmart.com (United States).
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceWalmartProductReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/ebay/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search eBay listings
+         * @description Search eBay listings. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `query`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceEbaySearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/ebay/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an eBay listing
+         * @description Get an eBay listing. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceEbayProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/etsy/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Etsy listings
+         * @description Search Etsy listings. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceEtsySearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/etsy/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an Etsy listing
+         * @description Get an Etsy listing. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `url`, `id`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceEtsyProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/flipkart/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Flipkart products
+         * @description Search Flipkart products. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Send at least one of `query`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceFlipkartSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/flipkart/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Flipkart product
+         * @description Get a Flipkart product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceFlipkartProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/myntra/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Myntra products
+         * @description Search Myntra products. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Returns one page of results; there is no further page.
+         *
+         *     Send at least one of `query`, `url`. Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceMyntraSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/myntra/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Myntra product
+         * @description Get a Myntra product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceMyntraProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/google_shopping/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Google Shopping products
+         * @description Search Google Shopping products. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` (the next page number) as `page`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 2 credits per request.
+         */
+        get: operations["ecommerceGoogleShoppingSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ecommerce/wayfair/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Wayfair product
+         * @description Get a Wayfair product. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["ecommerceWayfairProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -359,6 +1343,55 @@ export interface components {
             upstreamStatus?: number;
         } & {
             [key: string]: unknown;
+        };
+        /** @description Answer of a `/social/{platform}/{resource}` or `/ecommerce/{platform}/{resource}` endpoint. */
+        PlatformDataResponse: {
+            /** @enum {boolean} */
+            success: true;
+            /**
+             * @description Platform segment of the request path.
+             * @example x
+             */
+            platform: string;
+            /**
+             * @description Resource segment of the request path.
+             * @example user/posts
+             */
+            endpoint: string;
+            /** @description One object under a key named after what was requested (`profile`, `post`, `video`, `product`, …), or a list in `items` (possibly with sibling fields describing the list). Field names are snake_case, timestamps are ISO 8601 UTC, counts are integers, and fields without a value are omitted. */
+            data: {
+                /** @description List endpoints only: the items of this page. */
+                items?: {
+                    [key: string]: unknown;
+                }[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description List endpoints only. */
+            pagination?: {
+                /** @description Value to send as `cursor` for the next page (as `page` on endpoints that take a page number); null on the last page or when the list has a single page. */
+                next_cursor: string | null;
+                has_more: boolean;
+            };
+            /** @description Credits charged for this request: the endpoint price, or 0 for an empty list. */
+            credits_used: number;
+            /** @description Identifier of this request, for support. */
+            request_id: string;
+        };
+        /** @description Error answered by a `/social` or `/ecommerce` endpoint itself. Never charged. */
+        PlatformDataError: {
+            /** @enum {boolean} */
+            success: false;
+            error: {
+                /**
+                 * @description `invalid_params` (400): a parameter is missing or malformed. `not_found` (404): the account, post or product does not exist or is private. `unknown_endpoint` (404): no such platform or resource. `upstream_unavailable` (502): the data could not be fetched; retry later.
+                 * @enum {string}
+                 */
+                type: "invalid_params" | "not_found" | "unknown_endpoint" | "upstream_unavailable";
+                message: string;
+            };
+            /** @enum {integer} */
+            credits_used: 0;
         };
         SearchParameters: {
             query: string;
@@ -548,6 +1581,12 @@ export interface components {
             url: string;
             /** @default true */
             enableFallback: boolean;
+            /**
+             * @description Response shape. "markdown" (default) returns the page body as Markdown in `results.content`. "structured" also returns `results.structured`: the headings (level and text), links (text and absolute URL, deduplicated) and tables (headers and rows) found in the page body, so an agent can see the page layout before reading it. Navigation and footer links are not included because they are removed with the boilerplate. Same price either way.
+             * @default markdown
+             * @enum {string}
+             */
+            format: "markdown" | "structured";
             highlights?: {
                 query: string;
                 /** @default false */
@@ -788,6 +1827,29 @@ export interface components {
             title: string;
             /** Format: uri */
             link: string;
+            /**
+             * Format: uri
+             * @description URL the content was read from, after redirects. Equals `link` when there was no redirect.
+             */
+            final_url?: string;
+            /** @description Only with `format: "structured"`: headings, links and tables found in the page body. */
+            structured?: {
+                headings: {
+                    level: number;
+                    text: string;
+                }[];
+                /** @description Absolute http(s) URLs in page order, deduplicated; at most 1000. */
+                links: {
+                    text: string;
+                    /** Format: uri */
+                    url: string;
+                }[];
+                /** @description At most 50 tables of up to 500 rows each. */
+                tables: {
+                    headers: string[];
+                    rows: string[][];
+                }[];
+            };
             /** @description The page as Markdown. Left out when `highlights` was requested, unless `highlights.include_content` is true. */
             content?: string;
             /** @description With `highlights`: the passages of the page that answer `highlights.query`, copied verbatim in page order. Empty when nothing on the page is relevant. */
@@ -804,6 +1866,8 @@ export interface components {
             crawlParameters: {
                 /** Format: uri */
                 url: string;
+                /** @enum {string} */
+                format?: "structured";
             };
             results: components["schemas"]["CrawlResult"];
         };
@@ -1848,6 +2912,12 @@ export interface operations {
                     url: string;
                     /** @default true */
                     enableFallback?: boolean;
+                    /**
+                     * @description Response shape. "markdown" (default) returns the page body as Markdown in `results.content`. "structured" also returns `results.structured`: the headings (level and text), links (text and absolute URL, deduplicated) and tables (headers and rows) found in the page body, so an agent can see the page layout before reading it. Navigation and footer links are not included because they are removed with the boilerplate. Same price either way.
+                     * @default markdown
+                     * @enum {string}
+                     */
+                    format?: "markdown" | "structured";
                     highlights?: {
                         query: string;
                         /** @default false */
@@ -1858,6 +2928,12 @@ export interface operations {
                     url: string;
                     /** @default true */
                     enableFallback?: boolean;
+                    /**
+                     * @description Response shape. "markdown" (default) returns the page body as Markdown in `results.content`. "structured" also returns `results.structured`: the headings (level and text), links (text and absolute URL, deduplicated) and tables (headers and rows) found in the page body, so an agent can see the page layout before reading it. Navigation and footer links are not included because they are removed with the boilerplate. Same price either way.
+                     * @default markdown
+                     * @enum {string}
+                     */
+                    format?: "markdown" | "structured";
                     highlights?: {
                         query: string;
                         /** @default false */
@@ -2505,6 +3581,3929 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXSearch: {
+        parameters: {
+            query: {
+                query: string;
+                sort?: "latest" | "top";
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXProfile: {
+        parameters: {
+            query?: {
+                handle?: string;
+                url?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXUserPosts: {
+        parameters: {
+            query?: {
+                handle?: string;
+                url?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXPost: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXPostReplies: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXPostThread: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialInstagramProfile: {
+        parameters: {
+            query?: {
+                handle?: string;
+                url?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialInstagramUserPosts: {
+        parameters: {
+            query?: {
+                handle?: string;
+                url?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialInstagramPost: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialInstagramPostComments: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialFacebookProfile: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                handle?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialFacebookProfilePosts: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                handle?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialTiktokProfile: {
+        parameters: {
+            query?: {
+                handle?: string;
+                url?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialTiktokVideo: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                handle?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialYoutubeSearch: {
+        parameters: {
+            query: {
+                query: string;
+                time?: "day" | "week" | "month" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialYoutubeChannel: {
+        parameters: {
+            query?: {
+                handle?: string;
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialYoutubeVideo: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialYoutubeVideoTranscript: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialYoutubeVideoComments: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialRedditSearch: {
+        parameters: {
+            query: {
+                query: string;
+                sort?: "relevance" | "hot" | "top" | "new" | "comments";
+                time?: "hour" | "day" | "week" | "month" | "year" | "all";
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialRedditSubreddit: {
+        parameters: {
+            query?: {
+                name?: string;
+                url?: string;
+                sort?: "hot" | "new" | "top" | "rising";
+                time?: "hour" | "day" | "week" | "month" | "year" | "all";
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialRedditPost: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialRedditPostComments: {
+        parameters: {
+            query: {
+                url: string;
+                sort?: "best" | "top" | "new" | "controversial" | "old" | "qa";
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceAmazonSearch: {
+        parameters: {
+            query: {
+                query: string;
+                country?: "us" | "gb" | "uk" | "ca" | "de" | "fr" | "it" | "es" | "nl" | "be" | "se" | "pl" | "tr" | "jp" | "in" | "au" | "mx" | "br" | "ae" | "sa" | "eg";
+                page?: number;
+                sort?: "relevance" | "price_asc" | "price_desc" | "rating" | "newest" | "best_sellers";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceAmazonSearchSuggestions: {
+        parameters: {
+            query: {
+                query: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceAmazonProduct: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                country?: "us" | "gb" | "uk" | "ca" | "de" | "fr" | "it" | "es" | "nl" | "be" | "se" | "pl" | "tr" | "jp" | "in" | "au" | "mx" | "br" | "ae" | "sa" | "eg";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceAmazonProductOffers: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                country?: "us" | "gb" | "uk" | "ca" | "de" | "fr" | "it" | "es" | "nl" | "be" | "se" | "pl" | "tr" | "jp" | "in" | "au" | "mx" | "br" | "ae" | "sa" | "eg";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceAmazonBestsellers: {
+        parameters: {
+            query?: {
+                category?: string;
+                url?: string;
+                country?: "us" | "gb" | "uk" | "ca" | "de" | "fr" | "it" | "es" | "nl" | "be" | "se" | "pl" | "tr" | "jp" | "in" | "au" | "mx" | "br" | "ae" | "sa" | "eg";
+                type?: "bestsellers" | "new_releases" | "movers_and_shakers" | "most_wished_for" | "most_gifted";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceWalmartSearch: {
+        parameters: {
+            query?: {
+                query?: string;
+                url?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceWalmartProduct: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceWalmartProductReviews: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                page?: number;
+                sort?: "relevance" | "newest";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceEbaySearch: {
+        parameters: {
+            query?: {
+                query?: string;
+                url?: string;
+                page?: number;
+                country?: "us" | "uk" | "gb" | "de" | "fr" | "it" | "es" | "au" | "ca" | "ie" | "at" | "ch" | "nl" | "be" | "pl" | "hk" | "sg" | "my" | "ph";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceEbayProduct: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+                country?: "us" | "uk" | "gb" | "de" | "fr" | "it" | "es" | "au" | "ca" | "ie" | "at" | "ch" | "nl" | "be" | "pl" | "hk" | "sg" | "my" | "ph";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceEtsySearch: {
+        parameters: {
+            query: {
+                query: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceEtsyProduct: {
+        parameters: {
+            query?: {
+                url?: string;
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceFlipkartSearch: {
+        parameters: {
+            query?: {
+                query?: string;
+                url?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceFlipkartProduct: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceMyntraSearch: {
+        parameters: {
+            query?: {
+                query?: string;
+                url?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceMyntraProduct: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceGoogleShoppingSearch: {
+        parameters: {
+            query: {
+                query: string;
+                country?: string;
+                language?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ecommerceWayfairProduct: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

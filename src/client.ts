@@ -7,6 +7,17 @@ import {
   Search1APIError,
   apiStatusError,
 } from './errors.js';
+import {
+  ECOMMERCE_CATALOG,
+  SOCIAL_CATALOG,
+  createPlatformApi,
+} from './platforms.js';
+import type {
+  EcommerceAPI,
+  PlatformCategory,
+  PlatformQuery,
+  SocialAPI,
+} from './platforms.js';
 import type {
   ApiErrorBody,
   AskResponse,
@@ -177,6 +188,41 @@ function screenshotBody(url: string, options: ScreenshotOptions) {
   });
 }
 
+// Platform and endpoint names are plain path segments. Anything else (`..`,
+// `?`, an empty segment) is refused so a name can never select another route.
+const PLATFORM_PATH_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+function platformPath(
+  category: PlatformCategory,
+  platform: string,
+  endpoint: string
+): string {
+  const segments =
+    typeof platform === 'string' && typeof endpoint === 'string'
+      ? [platform, ...endpoint.split('/')]
+      : [];
+  if (
+    segments.length < 2 ||
+    !segments.every((segment) => PLATFORM_PATH_SEGMENT.test(segment))
+  ) {
+    throw new Search1APIConfigurationError(
+      `Invalid ${category} platform or endpoint: ${String(platform)}, ${String(endpoint)}`
+    );
+  }
+  return `/${category}/${segments.join('/')}`;
+}
+
+function platformQuery(
+  params: PlatformQuery
+): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(params).map(([name, value]) => [
+      name,
+      value === undefined || value === null ? undefined : String(value),
+    ])
+  );
+}
+
 function retryAfterMs(response: Response): number | undefined {
   const value = response.headers.get('retry-after');
   if (!value) return undefined;
@@ -243,6 +289,23 @@ export class Search1API {
   readonly maxRetries: number;
   readonly timeoutMs: number;
 
+  /**
+   * Social Media API: profiles, posts, comments, videos, transcripts and
+   * platform search. Call it as `client.social(platform, endpoint, params)`
+   * or through a platform namespace: `client.social.x.userPosts({ handle })`.
+   * Instagram costs 3 credits per request, everything else 1; errors and
+   * empty lists are free.
+   */
+  readonly social: SocialAPI;
+  /**
+   * E-commerce API: product search, product details, offers and reviews.
+   * Call it as `client.ecommerce(platform, endpoint, params)` or through a
+   * store namespace: `client.ecommerce.amazon.product({ id })`. Google
+   * Shopping search costs 2 credits per request, everything else 1; errors
+   * and empty lists are free.
+   */
+  readonly ecommerce: EcommerceAPI;
+
   private readonly defaultHeaders: Record<string, string>;
   private readonly fetchClient: typeof fetch;
   private readonly retryDelayMs: number;
@@ -277,6 +340,12 @@ export class Search1API {
       );
     }
     this.defaultHeaders = normalized.headers ?? {};
+    this.social = createPlatformApi(SOCIAL_CATALOG, (...args) =>
+      this.platformData('social', ...args)
+    );
+    this.ecommerce = createPlatformApi(ECOMMERCE_CATALOG, (...args) =>
+      this.platformData('ecommerce', ...args)
+    );
   }
 
   async search(
@@ -575,6 +644,19 @@ export class Search1API {
           ? compact({ name: options.agent.name, model: options.agent.model })
           : undefined,
       }),
+    });
+  }
+
+  private async platformData(
+    category: PlatformCategory,
+    platform: string,
+    endpoint: string,
+    params: PlatformQuery = {},
+    requestOptions: RequestOptions = {}
+  ): Promise<unknown> {
+    return this.requestJson(platformPath(category, platform, endpoint), {
+      ...requestOptions,
+      query: platformQuery(params),
     });
   }
 
