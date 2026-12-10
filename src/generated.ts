@@ -173,7 +173,7 @@ export interface paths {
         put?: never;
         /**
          * Crawl a URL and extract its content
-         * @description Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Costs 1 credit per request.
+         * @description Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Add `highlights: { query }` to get only the passages of the page that answer the query, copied verbatim, instead of the whole page: about a tenth of the text with nearly the same answer accuracy. Highlights cost 2 extra credits per page, charged only when they are returned. Costs 1 credit per request.
          */
         post: operations["crawl"];
         delete?: never;
@@ -548,6 +548,11 @@ export interface components {
             url: string;
             /** @default true */
             enableFallback: boolean;
+            highlights?: {
+                query: string;
+                /** @default false */
+                include_content: boolean;
+            };
         };
         SitemapRequest: {
             /** Format: uri */
@@ -665,6 +670,18 @@ export interface components {
             conversation_id?: string;
             /** @description `x` only: id of the post this one replies to. Omitted when it is not a reply. */
             in_reply_to_id?: string;
+            /** @description `x` only: numeric id of the account this post replies to, when the source reports it. */
+            in_reply_to_user_id?: string;
+            /** @description `x` only: username (without @) of the account this post replies to, when the source reports it. */
+            in_reply_to_username?: string;
+            /** @description `x` only: the post this one quotes. Omitted when it quotes nothing or the source does not report it. */
+            quoted_post?: {
+                id?: string;
+                /** Format: uri */
+                url?: string;
+                text?: string;
+                author_username?: string;
+            };
             /** @description `x` only: photos, videos and GIFs attached to the post. Empty when there are none. */
             media?: {
                 /** @enum {string} */
@@ -771,7 +788,12 @@ export interface components {
             title: string;
             /** Format: uri */
             link: string;
-            content: string;
+            /** @description The page as Markdown. Left out when `highlights` was requested, unless `highlights.include_content` is true. */
+            content?: string;
+            /** @description With `highlights`: the passages of the page that answer `highlights.query`, copied verbatim in page order. Empty when nothing on the page is relevant. */
+            highlights?: string[];
+            /** @description Set when highlights could not be built; `content` then carries the full page and highlights are not charged. */
+            highlights_error?: string;
             metadata?: {
                 [key: string]: unknown;
             };
@@ -1826,11 +1848,21 @@ export interface operations {
                     url: string;
                     /** @default true */
                     enableFallback?: boolean;
+                    highlights?: {
+                        query: string;
+                        /** @default false */
+                        include_content?: boolean;
+                    };
                 } | {
                     /** Format: uri */
                     url: string;
                     /** @default true */
                     enableFallback?: boolean;
+                    highlights?: {
+                        query: string;
+                        /** @default false */
+                        include_content?: boolean;
+                    };
                 }[];
             };
         };

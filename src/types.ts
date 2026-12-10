@@ -257,8 +257,21 @@ export interface BatchResponse<T> {
   summary: BatchSummary;
 }
 
+export interface CrawlHighlightsOptions {
+  /** What to look for on the page, 1-1000 characters. */
+  query: string;
+  /** Also return the whole page in `content`. Defaults to false. Sent as `include_content`. */
+  includeContent?: boolean;
+}
+
 export interface CrawlOptions {
   enableFallback?: boolean;
+  /**
+   * Return only the passages of the page that answer `highlights.query`,
+   * copied verbatim in page order, in `results.highlights`. 2 extra credits
+   * per page, charged only when highlights are returned.
+   */
+  highlights?: CrawlHighlightsOptions;
 }
 
 export interface CrawlRequest extends CrawlOptions {
@@ -268,7 +281,12 @@ export interface CrawlRequest extends CrawlOptions {
 export interface CrawlResult {
   title: string;
   link: string;
-  content: string;
+  /** The page as Markdown. Left out when `highlights` was requested, unless `includeContent` is true. */
+  content?: string;
+  /** With `highlights`: the relevant passages, verbatim, in page order. Empty when nothing is relevant. */
+  highlights?: string[];
+  /** Set when highlights could not be built; `content` then carries the full page and highlights are not charged. */
+  highlights_error?: string;
   metadata?: Record<string, unknown>;
   [key: string]: unknown;
 }

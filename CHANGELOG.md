@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-10
+
+- `crawl` and `crawlBatch` take `highlights: { query, includeContent }`: the response's `results.highlights` holds only the passages that answer the query, verbatim and in page order. `content` is left out unless `includeContent` is true; `highlights_error` is set (with the full `content`) when highlights can't be built. 2 extra credits per page, only when highlights are returned.
+- `CrawlResult.content` is now optional.
+- The bundled OpenAPI snapshot and generated types are synced with the API.
+
 ## 0.8.0 - 2026-12-04
 
 - `screenshot` takes a `tweet` option for X (Twitter) post URLs, which the API now draws as a post card: `theme`, `width`, `scale`, `background` (`none`, `light`, `dark`, `sunset`, `ocean`, `forest`, `candy`), `showMetrics`, and `enabled: false` to capture x.com in the browser instead.

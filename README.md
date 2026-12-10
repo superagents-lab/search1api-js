@@ -210,6 +210,24 @@ console.log(response.results.title, response.results.price);
 
 A request without either field fails with `UnprocessableEntityError` (`422`).
 
+## Crawl highlights
+
+Pass `highlights` to `crawl` (or to each item of `crawlBatch`) to get only the
+passages of the page that answer a query, copied verbatim in page order,
+instead of the whole page. That keeps your agent's context, and its token
+bill, small:
+
+```ts
+const page = await client.crawl('https://example.com/pricing', {
+  highlights: { query: 'How much does the team plan cost?' },
+});
+console.log(page.results.highlights);
+```
+
+`content` is left out unless you set `includeContent: true`. If highlights
+can't be built, `highlights_error` is set and `content` carries the full page.
+Highlights add 2 credits per page, charged only when they are returned.
+
 ## Other APIs
 
 The client also provides `news`, `crawl`, `sitemap`, `trending`,
