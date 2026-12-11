@@ -521,6 +521,8 @@ export class Search1API {
       body: compact({
         search_service: searchService,
         max_results: options.maxResults,
+        country: options.country,
+        woeid: options.woeid,
       }),
     });
   }

@@ -856,11 +856,22 @@
         "properties": {
           "search_service": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Platform to read: github, hackernews or x."
           },
           "max_results": {
             "type": "integer",
             "minimum": 1
+          },
+          "country": {
+            "type": "string",
+            "minLength": 2,
+            "description": "x only: ISO 3166-1 alpha-2 country code (e.g. US, JP, GB). Omit for worldwide trends."
+          },
+          "woeid": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "x only: Yahoo WOEID of a country or city; takes precedence over country."
           }
         },
         "required": [
@@ -3974,7 +3985,7 @@
       "post": {
         "operationId": "trending",
         "summary": "Get trending topics from various platforms",
-        "description": "List what is currently popular on a supported platform, such as GitHub repositories or Hacker News stories, when the user asks what is trending or new right now. This reads a platform's own live ranking rather than performing a query — for topic searches use POST /search. Costs 1 credit per request.",
+        "description": "List what is currently popular on a supported platform (GitHub repositories, Hacker News stories, or X trending topics by country with search_service x) when the user asks what is trending or new right now. This reads a platform's own live ranking rather than performing a query — for topic searches use POST /search. Costs 1 credit per request.",
         "tags": [
           "Search"
         ],
@@ -4095,11 +4106,22 @@
                 "properties": {
                   "search_service": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "description": "Platform to read: github, hackernews or x."
                   },
                   "max_results": {
                     "type": "integer",
                     "minimum": 1
+                  },
+                  "country": {
+                    "type": "string",
+                    "minLength": 2,
+                    "description": "x only: ISO 3166-1 alpha-2 country code (e.g. US, JP, GB). Omit for worldwide trends."
+                  },
+                  "woeid": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "x only: Yahoo WOEID of a country or city; takes precedence over country."
                   }
                 },
                 "required": [
@@ -5563,6 +5585,134 @@
             "schema": {
               "type": "string",
               "description": "Numeric post ID."
+            }
+          }
+        ]
+      }
+    },
+    "/social/x/trends": {
+      "get": {
+        "operationId": "socialXTrends",
+        "summary": "Get trending topics on X",
+        "description": "Get trending topics on X. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Up to 50 of X's current trending topics for a country or city, worldwide when neither is given, refreshed every 10 minutes. Each item has its rank, the search URL on X and, when X gives them, a category and a post count.\n\nParameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.\n\nNormal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.",
+        "tags": [
+          "Social"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ISO 3166-1 alpha-2 country code, such as US, JP or GB. Omit for worldwide trends."
+            }
+          },
+          {
+            "in": "query",
+            "name": "woeid",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Yahoo WOEID of a country or city (for example 2459115 for New York); takes precedence over country."
             }
           }
         ]

@@ -366,6 +366,10 @@ export interface SitemapResponse {
 
 export interface TrendingOptions {
   maxResults?: number;
+  /** `x` only: two-letter country code such as `US`; worldwide when omitted. */
+  country?: string;
+  /** `x` only: Yahoo WOEID of a country or city; wins over `country`. */
+  woeid?: number;
 }
 
 export interface TrendingResult {
@@ -378,6 +382,8 @@ export interface TrendingResponse {
   trendingParameters: {
     search_service: string;
     max_results?: number;
+    country?: string;
+    woeid?: number;
   };
   results: TrendingResult[];
 }
