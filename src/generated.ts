@@ -213,7 +213,7 @@ export interface paths {
         put?: never;
         /**
          * Get trending topics from various platforms
-         * @description List what is currently popular on a supported platform, such as GitHub repositories or Hacker News stories, when the user asks what is trending or new right now. This reads a platform's own live ranking rather than performing a query — for topic searches use POST /search. Costs 1 credit per request.
+         * @description List what is currently popular on a supported platform (GitHub repositories, Hacker News stories, or X trending topics by country with search_service x) when the user asks what is trending or new right now. This reads a platform's own live ranking rather than performing a query — for topic searches use POST /search. Costs 1 credit per request.
          */
         post: operations["trending"];
         delete?: never;
@@ -458,6 +458,30 @@ export interface paths {
          *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
          */
         get: operations["socialXPostThread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/x/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get trending topics on X
+         * @description Get trending topics on X. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Up to 50 of X's current trending topics for a country or city, worldwide when neither is given, refreshed every 10 minutes. Each item has its rank, the search URL on X and, when X gives them, a category and a post count.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 1 credit per request.
+         */
+        get: operations["socialXTrends"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1600,8 +1624,13 @@ export interface components {
             type?: "sitemap" | "all";
         };
         TrendingRequest: {
+            /** @description Platform to read: github, hackernews or x. */
             search_service: string;
             max_results?: number;
+            /** @description x only: ISO 3166-1 alpha-2 country code (e.g. US, JP, GB). Omit for worldwide trends. */
+            country?: string;
+            /** @description x only: Yahoo WOEID of a country or city; takes precedence over country. */
+            woeid?: number;
         };
         ExtractRequest: {
             /**
@@ -3137,8 +3166,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Platform to read: github, hackernews or x. */
                     search_service: string;
                     max_results?: number;
+                    /** @description x only: ISO 3166-1 alpha-2 country code (e.g. US, JP, GB). Omit for worldwide trends. */
+                    country?: string;
+                    /** @description x only: Yahoo WOEID of a country or city; takes precedence over country. */
+                    woeid?: number;
                 };
             };
         };
@@ -4073,6 +4107,101 @@ export interface operations {
             query?: {
                 url?: string;
                 id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialXTrends: {
+        parameters: {
+            query?: {
+                country?: string;
+                woeid?: number;
             };
             header?: never;
             path?: never;

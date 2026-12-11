@@ -62,6 +62,17 @@ export interface PlatformList<Item> {
 // UTC and counts are integers. Platform-specific extras arrive as additional
 // snake_case keys.
 
+/** One X trending topic (GET /social/x/trends). */
+export interface XTrend {
+  rank: number;
+  name: string;
+  /** X search for the topic. */
+  url?: string;
+  /** Such as "Sports · Trending", when X gives one. */
+  category?: string;
+  post_count?: number;
+}
+
 export interface PlatformAuthor {
   id?: string;
   handle?: string;
@@ -325,6 +336,14 @@ export const SOCIAL_CATALOG = {
     >(),
     /** The author's own chain of posts through the given one, oldest first. */
     'post/thread': endpoint<UrlOrId, PlatformList<SocialPost>>(),
+    /** X's current trending topics; worldwide when neither param is given. */
+    trends: endpoint<
+      { country?: string; woeid?: number },
+      PlatformList<XTrend> & {
+        location?: { name?: string; woeid?: number };
+        as_of?: string;
+      }
+    >(),
   },
   instagram: {
     profile: endpoint<HandleOrUrl, { profile: SocialProfile }>(),

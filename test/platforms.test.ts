@@ -106,6 +106,20 @@ describe('Social Media API and E-commerce API', () => {
     expect(headers.has('content-type')).toBe(false);
   });
 
+  it('reads X trends with a country or woeid', async () => {
+    const body = envelope('x', 'trends', {
+      location: { name: 'United States', woeid: 23424977 },
+      as_of: '2026-12-11T15:56:39Z',
+      items: [{ rank: 1, name: 'Punch', url: 'https://x.com/search?q=Punch', category: 'Trending' }],
+    });
+    const { client, request } = mockClient(jsonResponse(body));
+    const response = await client.social('x', 'trends', { woeid: 23424977 });
+    expect(response.data.items[0].rank).toBe(1);
+    expect(request().url.toString()).toBe(
+      'https://api.search1api.com/social/x/trends?woeid=23424977'
+    );
+  });
+
   it('sends namespace calls to the same paths', async () => {
     const { client, request } = mockClient(
       jsonResponse(envelope('x', 'profile', { profile: { handle: 'nasa' } })),
