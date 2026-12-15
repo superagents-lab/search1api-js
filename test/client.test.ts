@@ -408,6 +408,26 @@ describe('Search1API TypeScript client', () => {
     ]);
   });
 
+  it('sends crawl summary in snake_case', async () => {
+    const result = {
+      crawlParameters: { url: 'https://example.com/a' },
+      results: { title: 'A', link: 'https://example.com/a', summary: 'Short.' },
+    };
+    const fetch = vi.fn().mockResolvedValueOnce(jsonResponse(result));
+    const client = new Search1API({ apiKey: 'test-key', fetch });
+    const page = await client.crawl('https://example.com/a', {
+      summary: { prompt: 'key points', includeContent: true },
+    });
+    expect(page.results.summary).toBe('Short.');
+    const body = JSON.parse(String(fetch.mock.calls[0][1].body));
+    expect(body).toEqual({
+      url: 'https://example.com/a',
+      summary: { prompt: 'key points', include_content: true },
+    });
+    const wireBody: OpenAPIComponents['schemas']['CrawlRequest'] = body;
+    expect(wireBody.summary?.include_content).toBe(true);
+  });
+
   it('starts and polls a deepcrawl task', async () => {
     const fetch = vi
       .fn()

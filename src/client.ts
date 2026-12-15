@@ -140,6 +140,12 @@ function crawlBody(url: string, options: CrawlOptions) {
           include_content: options.highlights.includeContent,
         })
       : undefined,
+    summary: options.summary
+      ? compact({
+          prompt: options.summary.prompt,
+          include_content: options.summary.includeContent,
+        })
+      : undefined,
   });
 }
 
