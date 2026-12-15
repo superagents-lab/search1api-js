@@ -173,7 +173,7 @@ export interface paths {
         put?: never;
         /**
          * Crawl a URL and extract its content
-         * @description Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. Set `format` to `"structured"` to also get the headings, links and tables of the page body as JSON. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Add `highlights: { query }` to get only the passages of the page that answer the query, copied verbatim, instead of the whole page: about a tenth of the text with nearly the same answer accuracy. Highlights cost 2 extra credits per page, charged only when they are returned. Timing: a page that cannot be read within about 20 seconds fails with `TIMEOUT`. Set your client timeout to at least 25 seconds for one URL, and longer for batches and highlights. Costs 1 credit per request.
+         * @description Fetch one public URL and return its readable title and body as clean text, with navigation, boilerplate, and scripts stripped. Use it on a URL the user supplied or one returned by POST /search. To ingest a whole site rather than a single page, use POST /deepcrawl. Send an array of request objects to crawl several URLs in one call: the response is an array containing only the URLs that succeeded, in no guaranteed order, so match items back to your input by `crawlParameters.url`; failed URLs are omitted and not charged. Set `format` to `"structured"` to also get the headings, links and tables of the page body as JSON. `enable_fallback` is accepted as a snake_case alias of `enableFallback`. Add `highlights: { query }` to get only the passages of the page that answer the query, copied verbatim, instead of the whole page: about a tenth of the text with nearly the same answer accuracy. Highlights cost 2 extra credits per page, charged only when they are returned. Add `summary: {}` to get a short summary of the page instead of the whole page, or `summary: { prompt }` to say what the summary should focus on and how it should read; a summary also costs 2 extra credits per page, charged only when it is returned. Timing: a page that cannot be read within about 20 seconds fails with `TIMEOUT`. Set your client timeout to at least 25 seconds for one URL, and longer for batches, highlights and summaries. Costs 1 credit per request.
          */
         post: operations["crawl"];
         delete?: never;
@@ -1616,6 +1616,12 @@ export interface components {
                 /** @default false */
                 include_content: boolean;
             };
+            /** @description Return a short model-written summary of the page in `results.summary` instead of the page Markdown. `prompt` (optional) says what to focus on and how the summary should read; without it you get an overview sentence and up to 6 key points. Set `include_content` to also get the Markdown. 2 extra credits per page, charged only when the summary is returned. */
+            summary?: {
+                prompt?: string;
+                /** @default false */
+                include_content: boolean;
+            };
         };
         SitemapRequest: {
             /** Format: uri */
@@ -1879,12 +1885,16 @@ export interface components {
                     rows: string[][];
                 }[];
             };
-            /** @description The page as Markdown. Left out when `highlights` was requested, unless `highlights.include_content` is true. */
+            /** @description The page as Markdown. Left out when `highlights` or `summary` was requested, unless that option sets `include_content` to true or it failed. */
             content?: string;
             /** @description With `highlights`: the passages of the page that answer `highlights.query`, copied verbatim in page order. Empty when nothing on the page is relevant. */
             highlights?: string[];
             /** @description Set when highlights could not be built; `content` then carries the full page and highlights are not charged. */
             highlights_error?: string;
+            /** @description With `summary`: a short summary of the page written by a model, following `summary.prompt` or, without one, our default instructions (an overview sentence and up to 6 key points). */
+            summary?: string;
+            /** @description Set when the summary could not be written; `content` then carries the full page and the summary is not charged. */
+            summary_error?: string;
             metadata?: {
                 [key: string]: unknown;
             };
@@ -2952,6 +2962,12 @@ export interface operations {
                         /** @default false */
                         include_content?: boolean;
                     };
+                    /** @description Return a short model-written summary of the page in `results.summary` instead of the page Markdown. `prompt` (optional) says what to focus on and how the summary should read; without it you get an overview sentence and up to 6 key points. Set `include_content` to also get the Markdown. 2 extra credits per page, charged only when the summary is returned. */
+                    summary?: {
+                        prompt?: string;
+                        /** @default false */
+                        include_content?: boolean;
+                    };
                 } | {
                     /** Format: uri */
                     url: string;
@@ -2965,6 +2981,12 @@ export interface operations {
                     format?: "markdown" | "structured";
                     highlights?: {
                         query: string;
+                        /** @default false */
+                        include_content?: boolean;
+                    };
+                    /** @description Return a short model-written summary of the page in `results.summary` instead of the page Markdown. `prompt` (optional) says what to focus on and how the summary should read; without it you get an overview sentence and up to 6 key points. Set `include_content` to also get the Markdown. 2 extra credits per page, charged only when the summary is returned. */
+                    summary?: {
+                        prompt?: string;
                         /** @default false */
                         include_content?: boolean;
                     };

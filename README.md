@@ -228,6 +228,24 @@ console.log(page.results.highlights);
 can't be built, `highlights_error` is set and `content` carries the full page.
 Highlights add 2 credits per page, charged only when they are returned.
 
+## Crawl summary
+
+Pass `summary` to `crawl` (or to each item of `crawlBatch`) to get a short
+summary of the page instead of the whole page. `{}` uses the default
+instructions (an overview sentence and up to 6 key points); `prompt` says what
+to focus on and how the summary should read:
+
+```ts
+const page = await client.crawl('https://example.com/blog/launch', {
+  summary: { prompt: 'Three bullet points on what changed for API users.' },
+});
+console.log(page.results.summary);
+```
+
+`content` is left out unless you set `includeContent: true`. If the summary
+can't be written, `summary_error` is set and `content` carries the full page.
+A summary adds 2 credits per page, charged only when it is returned.
+
 ## Social Media API
 
 `client.social` reads public profiles, posts, comments, videos and transcripts

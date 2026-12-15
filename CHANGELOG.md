@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0 - 2026-12-15
+
+- `crawl` and `crawlBatch` take `summary: { prompt, includeContent }` (`{}` for the default summary): the response's `results.summary` holds a short model-written summary of the page, following `prompt` when given. `content` is left out unless `includeContent` is true; `summary_error` is set (with the full `content`) when the summary can't be written. 2 extra credits per page, only when a summary is returned. Combines with `highlights`.
+- The bundled OpenAPI snapshot and generated types are synced with the API.
+
 ## 0.10.0 - 2026-12-11
 
 - New `client.social`, the Social Media API: public profiles, posts, comments, videos and transcripts on X, Instagram, Facebook, TikTok, YouTube and Reddit, plus search on X, YouTube and Reddit. One namespace per platform and one method per endpoint, for example `client.social.x.userPosts({ handle })` and `client.social.youtube.videoTranscript({ url })`.
