@@ -1,8 +1,9 @@
 # Changelog
 
-## 0.12.0 - 2026-12-21
+## 0.11.1 - 2026-12-21
 
 - The client reads the API key from `SEARCH1API_KEY`, the name the CLI, the MCP server, the docs and `s1 keys create --env` use. `SEARCH1API_API_KEY` still works as a fallback; when both are set, `SEARCH1API_KEY` wins.
+- The bundled OpenAPI snapshot is synced with the API (search and news descriptions now state per-10-results pricing).
 
 ## 0.11.0 - 2026-12-15
 
