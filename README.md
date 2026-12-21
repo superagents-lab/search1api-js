@@ -17,7 +17,7 @@ npm install @search1api/client
 import { Search1API } from '@search1api/client';
 
 const client = new Search1API({
-  apiKey: process.env.SEARCH1API_API_KEY,
+  apiKey: process.env.SEARCH1API_KEY,
 });
 
 const response = await client.search('latest AI agent frameworks', {
@@ -30,7 +30,7 @@ for (const result of response.results) {
 }
 ```
 
-The constructor reads `SEARCH1API_API_KEY` when `apiKey` is omitted.
+The constructor reads `SEARCH1API_KEY` when `apiKey` is omitted, and falls back to the older `SEARCH1API_API_KEY`.
 
 `searchService` selects one engine (`google` by default), for example `bing`,
 `bingcn`, `yandex`, `reddit`, `github`, `arxiv`, `wikipedia`, or `grokipedia`.

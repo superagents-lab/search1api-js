@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0 - 2026-12-21
+
+- The client reads the API key from `SEARCH1API_KEY`, the name the CLI, the MCP server, the docs and `s1 keys create --env` use. `SEARCH1API_API_KEY` still works as a fallback; when both are set, `SEARCH1API_KEY` wins.
+
 ## 0.11.0 - 2026-12-15
 
 - `crawl` and `crawlBatch` take `summary: { prompt, includeContent }` (`{}` for the default summary): the response's `results.summary` holds a short model-written summary of the page, following `prompt` when given. `content` is left out unless `includeContent` is true; `summary_error` is set (with the full `content`) when the summary can't be written. 2 extra credits per page, only when a summary is returned. Combines with `highlights`.

@@ -81,7 +81,10 @@ function environmentApiKey(): string | undefined {
   const processLike = globalThis as typeof globalThis & {
     process?: { env?: Record<string, string | undefined> };
   };
-  return processLike.process?.env?.SEARCH1API_API_KEY;
+  const env = processLike.process?.env;
+  // SEARCH1API_KEY is the name the CLI, MCP server, docs and
+  // `s1 keys create --env` use; SEARCH1API_API_KEY is kept for existing setups.
+  return env?.SEARCH1API_KEY || env?.SEARCH1API_API_KEY || undefined;
 }
 
 function compact<T extends Record<string, unknown>>(value: T): Partial<T> {
@@ -322,7 +325,7 @@ export class Search1API {
     const apiKey = normalized.apiKey || environmentApiKey();
     if (!apiKey) {
       throw new Search1APIConfigurationError(
-        'Missing API key. Pass apiKey or set SEARCH1API_API_KEY.'
+        'Missing API key. Pass apiKey or set SEARCH1API_KEY.'
       );
     }
 
