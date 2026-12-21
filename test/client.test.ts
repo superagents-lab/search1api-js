@@ -41,9 +41,33 @@ describe('Search1API TypeScript client', () => {
   });
 
   it('requires an API key', () => {
-    expect(() => new Search1API({ apiKey: '' })).toThrow(
-      Search1APIConfigurationError
-    );
+    vi.stubEnv('SEARCH1API_KEY', '');
+    vi.stubEnv('SEARCH1API_API_KEY', '');
+    try {
+      expect(() => new Search1API({ apiKey: '' })).toThrow(
+        Search1APIConfigurationError
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it.each([
+    [{ SEARCH1API_KEY: 'new-name', SEARCH1API_API_KEY: '' }, 'new-name'],
+    [{ SEARCH1API_KEY: '', SEARCH1API_API_KEY: 'old-name' }, 'old-name'],
+    [{ SEARCH1API_KEY: 'new-name', SEARCH1API_API_KEY: 'old-name' }, 'new-name'],
+  ])('reads the key from the environment (%o)', async (env, expected) => {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    try {
+      const fetch = vi.fn().mockResolvedValue(jsonResponse({ results: [] }));
+      await new Search1API({ fetch }).search('q');
+      const [, init] = fetch.mock.calls[0];
+      expect(new Headers(init.headers).get('Authorization')).toBe(
+        `Bearer ${expected}`
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('rejects invalid retry and timeout settings before sending a request', async () => {
