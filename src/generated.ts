@@ -490,6 +490,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social/instagram/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Instagram accounts
+         * @description Search Instagram accounts. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Finds accounts by name or username. Returns one page of up to 20 accounts with handle, name, picture and verified flag; there is no further page. Use profile for follower counts and bio.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.
+         */
+        get: operations["socialInstagramSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/instagram/reels/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Instagram reels
+         * @description Search Instagram reels. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null. Finds public reels by keyword. Each item has the caption, author, date, like, comment, view and share counts, duration, hashtags, location and video and thumbnail URLs.
+         *
+         *     Parameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.
+         *
+         *     Normal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.
+         */
+        get: operations["socialInstagramReelsSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/social/instagram/profile": {
         parameters: {
             query?: never;
@@ -4224,6 +4272,195 @@ export interface operations {
             query?: {
                 country?: string;
                 woeid?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialInstagramSearch: {
+        parameters: {
+            query: {
+                query: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformDataError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    socialInstagramReelsSearch: {
+        parameters: {
+            query: {
+                query: string;
+                cursor?: string;
             };
             header?: never;
             path?: never;

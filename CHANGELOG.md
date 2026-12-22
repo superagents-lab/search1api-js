@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `client.social.instagram.search({ query })` finds accounts by name or username, and `client.social.instagram.reelsSearch({ query, cursor })` finds reels by keyword. The bundled OpenAPI snapshot includes both paths.
+
 ## 0.11.1 - 2026-12-21
 
 - The client reads the API key from `SEARCH1API_KEY`, the name the CLI, the MCP server, the docs and `s1 keys create --env` use. `SEARCH1API_API_KEY` still works as a fallback; when both are set, `SEARCH1API_KEY` wins.

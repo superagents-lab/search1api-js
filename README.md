@@ -276,7 +276,7 @@ const top = await client.social.reddit.subreddit({
 | Namespace   | Methods                                                               |
 | ----------- | --------------------------------------------------------------------- |
 | `x`         | `search`, `profile`, `userPosts`, `post`, `postReplies`, `postThread` |
-| `instagram` | `profile`, `userPosts`, `post`, `postComments`                        |
+| `instagram` | `search`, `reelsSearch`, `profile`, `userPosts`, `post`, `postComments` |
 | `facebook`  | `profile`, `profilePosts`                                             |
 | `tiktok`    | `profile`, `video`                                                    |
 | `youtube`   | `search`, `channel`, `video`, `videoTranscript`, `videoComments`      |
