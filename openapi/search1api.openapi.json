@@ -5771,6 +5771,251 @@
         ]
       }
     },
+    "/social/instagram/search": {
+      "get": {
+        "operationId": "socialInstagramSearch",
+        "summary": "Search Instagram accounts",
+        "description": "Search Instagram accounts. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. Fields without a value are left out rather than sent as null. Finds accounts by name or username. Returns one page of up to 20 accounts with handle, name, picture and verified flag; there is no further page. Use profile for follower counts and bio.\n\nParameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.\n\nNormal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.",
+        "tags": [
+          "Social"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Name or username, 200 characters at most."
+            }
+          }
+        ]
+      }
+    },
+    "/social/instagram/reels/search": {
+      "get": {
+        "operationId": "socialInstagramReelsSearch",
+        "summary": "Search Instagram reels",
+        "description": "Search Instagram reels. The result is in `data`: one object under a key named after what was requested (such as `profile`, `post` or `product`), or a list in `data.items` together with `pagination`. For the next page, send `pagination.next_cursor` as `cursor`; `has_more: false` marks the last page. Fields without a value are left out rather than sent as null. Finds public reels by keyword. Each item has the caption, author, date, like, comment, view and share counts, duration, hashtags, location and video and thumbnail URLs.\n\nParameters go in the query string; a `POST` to the same path with the same parameters as a JSON object body is also accepted. Route errors use `{ success: false, error: { type, message }, credits_used: 0 }` with `type` one of `invalid_params` (400), `not_found` (404), `unknown_endpoint` (404) or `upstream_unavailable` (502); authentication, credit and rate-limit errors use the standard error body.\n\nNormal account limits apply (200 requests per minute). Set your client timeout above 20 seconds. Billed to account credits only, no payment protocols; errors and empty lists are not charged, and `credits_used` in the response states the charge. Costs 3 credits per request.",
+        "tags": [
+          "Social"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDataError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Search phrase, 200 characters at most."
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Opaque cursor for the next page: the pagination.next_cursor of the previous response. Keep the other parameters unchanged."
+            }
+          }
+        ]
+      }
+    },
     "/social/instagram/profile": {
       "get": {
         "operationId": "socialInstagramProfile",

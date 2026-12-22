@@ -346,6 +346,13 @@ export const SOCIAL_CATALOG = {
     >(),
   },
   instagram: {
+    /** Accounts by name or username: one page of up to 20, no cursor. */
+    search: endpoint<{ query: string }, PlatformList<SocialProfile>>(),
+    /** Public reels by keyword. */
+    'reels/search': endpoint<
+      { query: string } & CursorParams,
+      PlatformList<SocialPost>
+    >(),
     profile: endpoint<HandleOrUrl, { profile: SocialProfile }>(),
     'user/posts': endpoint<
       HandleOrUrl & CursorParams,
