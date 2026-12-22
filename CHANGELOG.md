@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 - 2026-12-22
 
-- `client.social.instagram.search({ query })` finds accounts by name or username, and `client.social.instagram.reelsSearch({ query, cursor })` finds reels by keyword. The bundled OpenAPI snapshot includes both paths.
+- `client.social.instagram.search({ query })` finds accounts by name or username, and `client.social.instagram.reelsSearch({ query, cursor })` finds reels by keyword. The bundled OpenAPI snapshot includes both paths, and Reddit `search` takes `time` with any `sort`.
 
 ## 0.11.1 - 2026-12-21
 
