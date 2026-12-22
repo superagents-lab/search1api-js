@@ -7892,7 +7892,7 @@
                 "year",
                 "all"
               ],
-              "description": "Time window: hour, day, week, month, year or all. Works with sort=top only; sent alone it selects sort=top."
+              "description": "Time window: hour, day, week, month, year or all. Works with every sort; sent without sort it selects sort=top."
             }
           },
           {
